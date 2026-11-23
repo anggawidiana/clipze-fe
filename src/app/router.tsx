@@ -1,0 +1,22 @@
+import { createBrowserRouter } from "react-router";
+import { MainLayout } from "./layouts/main-layout";
+import { StandaloneLayout } from "./layouts/standalone-layout";
+import HomePage from "@/features/home/pages/home-page";
+import ProjectsPage from "@/features/projects/pages/projects-page";
+import ProjectDetailPage from "@/features/projects/pages/project-detail-page";
+import ProcessingPage from "@/features/processing/pages/processing-page";
+
+export const router = createBrowserRouter([
+  {
+    Component: MainLayout,
+    children: [
+      { path: "/", Component: HomePage },
+      { path: "/projects", Component: ProjectsPage },
+      { path: "/projects/:projectId", Component: ProjectDetailPage },
+    ],
+  },
+  {
+    Component: StandaloneLayout,
+    children: [{ path: "/processing/:jobId", Component: ProcessingPage }],
+  },
+]);
