@@ -1,0 +1,144 @@
+# AGENTS.md
+
+This repository contains the Clipze frontend. Read this file before making changes.
+
+## Project
+
+- Project: Clipze Frontend (`clipze-fe`).
+- Scope: Frontend repository only. The backend API and media processing worker are maintained separately in `clipze-be` and must not be implemented in this repository.
+- Architecture source of truth: follow the approved Clipze PRD (`docs/prd.md`) and `clipze-fe/ARCHITECTURE.md`. If this file conflicts with either, stop and ask for clarification rather than choosing an interpretation.
+- Application framework: React 19 with Vite and TypeScript.
+- Styling and UI: Tailwind CSS v4 and shadcn/ui (Base Maia style, Hugeicons `@hugeicons/react`, Bricolage Grotesque, Lora, and IBM Plex Mono fonts).
+- Routing: React Router (Data Mode).
+- Server state and HTTP client: TanStack Query and Axios.
+- Local state: React component state (`useState`) and React Context when cross-component state is needed. Do not introduce Redux, Zustand, or other global client-state management libraries into the MVP.
+- Form management and validation: React Hook Form with Zod (planned in architecture). Do not assume `react-hook-form` or `zod` are already installed in `package.json`; inspect the repository before using them.
+- Testing setup: Vitest and React Testing Library (planned in architecture). Do not assume they are already configured or installed; inspect the repository before using them.
+- External communication: Communicate with the NestJS backend exclusively via REST API (`VITE_API_BASE_URL`).
+- Do not introduce user accounts/authentication, job deletion, project search/filtering, subtitles, video editing controls, client-side video processing, or direct calls to the Python Worker into the MVP unless the PRD is explicitly revised.
+
+## Repository structure and boundaries
+
+- `public/`: static assets served directly.
+- `src/app/`: application-level routing (`router.tsx`), providers (`providers.tsx`), and layouts (`layouts/main-layout.tsx`, `layouts/standalone-layout.tsx`).
+- `src/components/ui/`: shadcn/ui components.
+- `src/features/`: feature-specific folders (`home/`, `projects/`, `processing/`, `project-detail/`). Each feature encapsulates its own components, hooks, services, schemas, and pages.
+- `src/hooks/`: shared custom hooks used across multiple features.
+- `src/lib/`: shared library configurations and utilities, including Axios client setup, TanStack Query client (`query-client.ts`), and helper utilities (`utils.ts`).
+- `src/services/`: API services shared across features, if genuinely needed.
+- `src/types/`: TypeScript type definitions shared across features, if genuinely needed.
+- `src/App.tsx`, `src/main.tsx`, `src/index.css`: application entry points and global styling.
+- Feature-local code should remain inside its feature directory unless it is genuinely shared across multiple features. Do not create empty placeholder directories solely to match architectural diagrams.
+- Keep the frontend responsible for UI presentation, client-side input validation, submitting Job requests, displaying progress/status via polling, and rendering video previews and download actions.
+- Do not access backend storage paths or local filesystem directories directly from browser code.
+- Do not communicate directly with the Python Worker; all Job actions and queries must go through the NestJS REST API.
+- Do not add unrelated applications, state libraries, or external services without approval.
+
+## Commands
+
+Run frontend commands from the `clipze-fe/` directory. These commands are taken from the current `clipze-fe/package.json`.
+
+| Task | Command |
+| --- | --- |
+| Install dependencies | `npm install` |
+| Dev server | `npm run dev` |
+| Build (typecheck + bundle) | `npm run build` |
+| Lint | `npm run lint` |
+| Preview production build | `npm run preview` |
+
+- The frontend project currently uses npm, Vite, TypeScript, and Oxlint.
+- Note that `npm run build` runs `tsc -b && vite build`, which validates TypeScript project types during build.
+- There are no `test`, `test:watch`, `format`, or `typecheck` scripts in the current `clipze-fe/package.json`. Do not invent or document scripts like `npm run test` or `npm run typecheck` until they are formally added.
+- Inspect `package.json` before running or assuming any scripts exist.
+- Add shadcn components using the shadcn CLI according to project conventions (`components.json`), without silently adding unneeded external packages.
+
+## Product and architecture rules
+
+- Routes and layouts follow `clipze-fe/ARCHITECTURE.md`:
+  - `/` (Home): Main Layout (includes primary navigation sidebar).
+  - `/projects` (My Projects): Main Layout (includes primary navigation sidebar).
+  - `/processing#<job-id>` (Processing): Standalone Layout (no sidebar; provides "Back to Home" navigation action).
+  - `/projects/:id` (Project Detail / Results): Standalone Layout (no sidebar; provides "Back to Projects" and "New Project" actions).
+- Route `/processing#<job-id>` uses the URL hash to retain the Job ID across page refreshes. On load or refresh, read the Job ID from the hash and resume tracking; do not submit a new upload simply because the page refreshed. Navigating away from Processing must not cancel the Job.
+- Home feature:
+  - Supports video file input (file picker or drag-and-drop) and public video URL input.
+  - Displays selected file name and file size in MB.
+  - Processing options:
+    - Duration preset: Short (15–30s), Medium (30–60s) [default], Long (60–90s).
+    - Language: Auto [default], Indonesian (`id`), English (`en`).
+    - Aspect ratio: `16:9`, `9:16`, `1:1`.
+  - Must not provide a user-configurable clip count input.
+  - Subtitles and video-editing controls are outside the MVP scope.
+- My Projects feature:
+  - Displays all Jobs returned from `GET /api/jobs`, sorted by creation time (newest first).
+  - Displays all statuses: `queued`, `running`, `done`, `error`.
+  - Shows progress percentage for running Jobs.
+  - Clicking a `queued` or `running` Job navigates to its Processing page (`/processing#<job-id>`).
+  - Clicking a `done` Job navigates to its Project Detail / Results page (`/projects/:id`).
+  - A failed Job (`error`) displays its error and provides a retry action.
+  - Job deletion, search, and status filters are not part of the MVP.
+- Processing feature:
+  - Displays Job progress percentage from 0 to 100.
+  - Does not display internal pipeline stages (`prepare`, `transcribe`, `analyze`, `render`), technical engine details, queue position, ETA, or technical status chips.
+  - Polling rules: poll `GET /api/jobs/{id}` every 2 seconds while status is `queued` or `running`.
+  - Automatically navigate to Project Detail / Results when status reaches `done`.
+  - Stop polling on `error` and display an Indonesian error message with a retry option returning to initial input state.
+- Project Detail / Results feature:
+  - Displays generated clips with title, score out of 10, start/end timestamps in `mm:ss`, duration in seconds, reason/description, and playable video preview.
+  - Score styling rule: score > 8 uses lime styling; score <= 8 uses white styling. Do not use yellow for score state colors.
+  - Actions: individual clip download (`GET /api/jobs/{id}/clips/{n}/download`) and download-all ZIP (`GET /api/jobs/{id}/download-all`).
+  - If no clips meet the quality threshold (backend error), display the backend error message with a retry action.
+- All user-facing error and validation messages must be presented in Indonesian.
+- Backend REST API integration:
+  - Base URL configured through `VITE_API_BASE_URL`.
+  - Endpoints: `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/{id}`, `GET /api/jobs/{id}/clips/{n}/stream`, `GET /api/jobs/{id}/clips/{n}/download`, `GET /api/jobs/{id}/download-all`.
+
+## Code style and implementation
+
+- Follow existing TypeScript and React conventions in neighbouring files.
+- Keep TypeScript types explicit. Do not use `any` unless there is a specific, documented reason.
+- Keep components focused on UI presentation; put business logic and state orchestration into dedicated hooks or services.
+- Use React Hook Form and Zod for forms and validations once installed, providing clear Indonesian validation feedback.
+- Use TanStack Query for all server-state fetching, caching, and polling.
+- Style components using Tailwind CSS utility classes and shadcn/ui primitives. Follow the theme variables in `src/index.css`.
+- Read configuration from `import.meta.env` with `VITE_` prefix. Never commit or expose API secrets, private tokens, or backend filesystem paths in client code.
+- Handle expected network or processing failures gracefully with clear user feedback.
+- Do not silently add dependencies. Ask first and explain why existing dependencies or standard browser APIs are insufficient.
+- Do not change API integration contracts, route behaviors, or layout assignments without checking `ARCHITECTURE.md` and PRD.
+- Keep changes focused and reviewable. Do not refactor unrelated code while implementing a feature or fixing a bug.
+
+## Data, files, and media handling
+
+- The frontend does not manage persistent storage (no IndexedDB, SQLite, or localStorage for Job entities); server state is owned by the backend and cached via TanStack Query.
+- File uploads must be sent as multipart/form-data using the `file` field to `POST /api/jobs`.
+- Video previews stream from the backend stream endpoint (`/api/jobs/{id}/clips/{n}/stream`). Never attempt to construct direct local filesystem paths.
+- Download actions must use the dedicated backend download endpoints.
+- Do not store raw video blobs or large media files in client-side component state or local storage.
+
+## Boundaries
+
+Do not change these without a human deciding first:
+
+- Product scope or acceptance criteria in the PRD and `ARCHITECTURE.md`.
+- Layout structure (`MainLayout` vs `StandaloneLayout`) and defined route paths.
+- Job statuses, processing polling intervals (2 seconds), or clip scoring rules (> 8 lime, <= 8 white).
+- Communication boundaries: never communicate directly with the Python Worker or access local backend files.
+- Introducing user accounts, authentication guards, job deletion, or project search/filter features into the MVP.
+- Introducing client-side video editing, subtitle generation, or client-side video encoding.
+- Adding unapproved state management libraries (Redux, Zustand) or styling libraries.
+- Dependency additions and package-manager changes.
+- Files in `node_modules/`, `dist/`, or `.vite/`.
+
+## Testing
+
+- Testing setup (Vitest and React Testing Library) is planned in `ARCHITECTURE.md`, but is not yet configured in `clipze-fe/package.json`.
+- Do not claim tests were run until a test runner is configured and tests have actually been executed.
+- Run `npm run lint` and `npm run build` before declaring a frontend change complete.
+- Lint or build failure is a blocker. Fix the underlying cause; do not disable lint rules or weaken TypeScript types merely to force a build to pass.
+
+## Git workflow
+
+- Use Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, and other appropriate Conventional Commit types.
+- Keep one logical change per commit. Do not bundle unrelated refactors with a feature or bug fix.
+- Do not commit directly to the default branch unless explicitly instructed.
+- Do not commit secrets, `.env` files, build output (`dist/`), or local environment artifacts.
