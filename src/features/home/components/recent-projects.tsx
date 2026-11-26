@@ -1,0 +1,102 @@
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Clock01Icon, Image01Icon } from "@hugeicons/core-free-icons";
+
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+export type RecentProjectStatus = "queued" | "running" | "done" | "error";
+
+export interface RecentProject {
+  id: string;
+  title: string;
+  clipCount: number;
+  createdAt: string;
+  status: RecentProjectStatus;
+  progress?: number;
+  thumbnailUrl?: string;
+}
+
+interface RecentProjectsProps {
+  projects: RecentProject[];
+  className?: string;
+}
+
+function formatProjectDate(createdAt: string) {
+  return createdAt.slice(0, 10).replaceAll("-", ".");
+}
+
+function isProcessing(status: RecentProjectStatus) {
+  return status === "queued" || status === "running";
+}
+
+function RecentProjectCard({ project }: { project: RecentProject }) {
+  const progress = Math.min(
+    100,
+    Math.max(0, Math.round(project.progress ?? 0)),
+  );
+
+  return (
+    <Card
+      size="sm"
+      className="w-36 shrink-0 snap-start gap-0 py-0 sm:w-40"
+    >
+      <div className="relative flex aspect-2/1 w-full items-center justify-center overflow-hidden bg-muted">
+        {project.thumbnailUrl ? (
+          <img
+            src={project.thumbnailUrl}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <HugeiconsIcon
+            icon={Image01Icon}
+            strokeWidth={1.8}
+            className="size-5 text-muted-foreground"
+          />
+        )}
+
+        {isProcessing(project.status) && (
+          <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-secondary backdrop-blur-sm">
+            <HugeiconsIcon
+              icon={Clock01Icon}
+              strokeWidth={2}
+              className="size-3.5"
+            />
+            {progress}%
+          </span>
+        )}
+      </div>
+
+      <CardContent className="flex flex-col gap-1 px-3 py-2.5">
+        <CardTitle className="truncate text-sm font-medium">
+          {project.title}
+        </CardTitle>
+        <p className="truncate font-mono text-[11px] text-muted-foreground">
+          {project.clipCount} clips | {formatProjectDate(project.createdAt)}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function RecentProjects({ projects, className }: RecentProjectsProps) {
+  return (
+    <section className={cn("flex flex-col gap-3 sm:gap-4", className)}>
+      <h2 className="text-xl font-semibold sm:text-2xl">Recent Projects</h2>
+
+      {projects.length > 0 ? (
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4">
+          {projects.map((project) => (
+            <RecentProjectCard
+              key={project.id}
+              project={project}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">No projects yet.</p>
+      )}
+    </section>
+  );
+}
