@@ -14,7 +14,7 @@ export function MainLayout() {
         <header className="flex h-16 shrink-0 items-center gap-2 px-4">
           <SidebarTrigger />
         </header>
-        <main className="flex-1 p-4">
+        <main className="flex-1 container mx-auto px-0 sm:px-4 lg:px-32 py-4">
           <Outlet />
         </main>
       </SidebarInset>
