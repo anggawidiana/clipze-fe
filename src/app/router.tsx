@@ -5,6 +5,7 @@ import HomePage from "@/features/home/pages/home-page";
 import ProjectsPage from "@/features/projects/pages/projects-page";
 import ProjectDetailPage from "@/features/projects/pages/project-detail-page";
 import ProcessingPage from "@/features/processing/pages/processing-page";
+import PreProcessingPage from "@/features/pre-processing/pages/pre-processing-page";
 
 export const router = createBrowserRouter([
   {
@@ -17,6 +18,9 @@ export const router = createBrowserRouter([
   },
   {
     Component: StandaloneLayout,
-    children: [{ path: "/processing/:jobId", Component: ProcessingPage }],
+    children: [
+      { path: "/processing/:jobId", Component: ProcessingPage },
+      { path: "/pre-processing", Component: PreProcessingPage },
+    ],
   },
 ]);
