@@ -30,6 +30,13 @@ clipze-fe/
 │   │   │   ├── schemas/
 │   │   │   └── pages/
 │   │   │
+│   │   ├── pre-processing/
+│   │   │   ├── components/
+│   │   │   ├── hooks/
+│   │   │   ├── services/
+│   │   │   ├── schemas/
+│   │   │   └── pages/
+│   │   │
 │   │   ├── projects/
 │   │   │   ├── components/
 │   │   │   ├── hooks/
@@ -97,7 +104,7 @@ flowchart LR
 
 Frontend responsibilities:
 
-- Collect video input and processing options.
+- Collect video input and processing options through the Home and Pre-processing steps.
 - Submit upload or public video URL requests to the backend.
 - Display project history and job status.
 - Poll job status while processing.
@@ -117,6 +124,7 @@ The agreed route map is:
 | Route | Page | Layout |
 |---|---|---|
 | `/` | Home | Main Layout |
+| `/pre-processing` | Pre-processing | Standalone Layout |
 | `/projects` | My Projects | Main Layout |
 | `/processing#<job-id>` | Processing | Standalone Layout |
 | `/projects/:id` | Project Detail / Results | Standalone Layout |
@@ -124,7 +132,8 @@ The agreed route map is:
 Layout behavior:
 
 - Main Layout includes the primary sidebar and is used by Home and My Projects.
-- Standalone Layout has no sidebar and is used by Processing and Project Detail / Results.
+- Standalone Layout has no sidebar and is used by Pre-processing, Processing, and Project Detail / Results.
+- Pre-processing provides a way to return to Home.
 - Processing provides a `Back to Home` navigation action.
 - Results provides `Back to Projects` and `New Project` actions.
 
@@ -132,14 +141,20 @@ The route `/processing#<job-id>` uses the URL hash to retain the Job ID. On init
 
 ### 3.2 Home and job creation
 
+Job creation is a two-step frontend flow: the Home feature selects the video source, then the Pre-processing feature collects the processing options and submits the Job.
+
+**Step 1 — Home: video source**
+
 The Home feature lets the user provide a video using either:
 
 - A local video file through file selection or drag and drop.
 - A public video URL.
 
-After selecting a file, the UI displays its filename and file size in MB.
+After selecting a file, the UI displays its filename and file size in MB. Home does not include the processing options; it continues to Pre-processing once a source is selected.
 
-The processing options are:
+**Step 2 — Pre-processing: options and submission**
+
+Pre-processing collects the processing options:
 
 | Option | Supported values | Default |
 |---|---|---|
@@ -147,9 +162,13 @@ The processing options are:
 | Language | Auto, Indonesian (`id`), English (`en`) | Auto |
 | Aspect ratio | `16:9`, `9:16`, `1:1` | Not specified in the PRD |
 
-The frontend must not add a user-configurable clip count. Subtitles and video-editing controls are outside the MVP scope.
+Submitting Pre-processing creates the Job through the existing `POST /api/jobs` endpoint, then navigates to `/processing#<job-id>`.
+
+Pre-processing is a frontend-only step. It does not introduce a backend stage or endpoint, and it must not call the Python Worker. The video source selected on Home is carried over in frontend state until the Job is submitted; it must not be uploaded before submission.
 
 Use React Hook Form for form state and Zod for validation. Validation feedback should be clear and written in Indonesian.
+
+The frontend must not add a user-configurable clip count. Subtitles and video-editing controls are outside the MVP scope.
 
 ### 3.3 Projects
 
@@ -346,7 +365,7 @@ Any future addition should be reflected in this document and aligned with the ba
 | Framework | React 19 |
 | Build tool | Vite |
 | Language | TypeScript |
-| Last updated | 2026-11-24 |
+| Last updated | 2026-11-27 |
 | Team | Not specified |
 
 ## 11. Glossary / Acronyms
@@ -356,6 +375,7 @@ Any future addition should be reflected in this document and aligned with the ba
 | API | Application Programming Interface |
 | SPA | Single-Page Application |
 | Job | A backend processing task created from a video input |
+| Pre-processing | Frontend page that collects duration, language, and aspect-ratio options before a Job is submitted |
 | Processing | Frontend page showing the progress of a Job |
 | Results | Generated clips and their metadata for a completed Job |
 | REST | Representational State Transfer |
