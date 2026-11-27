@@ -19,6 +19,7 @@ export const router = createBrowserRouter([
   {
     Component: StandaloneLayout,
     children: [
+      { path: "/processing", Component: ProcessingPage },
       { path: "/processing/:jobId", Component: ProcessingPage },
       { path: "/pre-processing", Component: PreProcessingPage },
     ],
