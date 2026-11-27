@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon, Image01Icon } from "@hugeicons/core-free-icons";
 
@@ -36,47 +37,52 @@ function RecentProjectCard({ project }: { project: RecentProject }) {
   );
 
   return (
-    <Card
-      size="sm"
-      className="w-36 shrink-0 snap-start gap-0 py-0 sm:w-40"
+    <Link
+      to={`/projects/${project.id}`}
+      className="group block shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
     >
-      <div className="relative flex aspect-2/1 w-full items-center justify-center overflow-hidden bg-muted">
-        {project.thumbnailUrl ? (
-          <img
-            src={project.thumbnailUrl}
-            alt=""
-            loading="lazy"
-            className="absolute inset-0 size-full object-cover"
-          />
-        ) : (
-          <HugeiconsIcon
-            icon={Image01Icon}
-            strokeWidth={1.8}
-            className="size-5 text-muted-foreground"
-          />
-        )}
-
-        {isProcessing(project.status) && (
-          <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-secondary backdrop-blur-sm">
-            <HugeiconsIcon
-              icon={Clock01Icon}
-              strokeWidth={2}
-              className="size-3.5"
+      <Card
+        size="sm"
+        className="w-36 gap-0 py-0 transition-all duration-200 group-hover:border-primary/50 group-hover:shadow-md sm:w-40"
+      >
+        <div className="relative flex aspect-2/1 w-full items-center justify-center overflow-hidden rounded-t-2xl bg-muted">
+          {project.thumbnailUrl ? (
+            <img
+              src={project.thumbnailUrl}
+              alt=""
+              loading="lazy"
+              className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
-            {progress}%
-          </span>
-        )}
-      </div>
+          ) : (
+            <HugeiconsIcon
+              icon={Image01Icon}
+              strokeWidth={1.8}
+              className="size-5 text-muted-foreground"
+            />
+          )}
 
-      <CardContent className="flex flex-col gap-1 px-3 py-2.5">
-        <CardTitle className="truncate text-sm font-medium">
-          {project.title}
-        </CardTitle>
-        <p className="truncate font-mono text-[11px] text-muted-foreground">
-          {project.clipCount} clips | {formatProjectDate(project.createdAt)}
-        </p>
-      </CardContent>
-    </Card>
+          {isProcessing(project.status) && (
+            <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-secondary backdrop-blur-sm">
+              <HugeiconsIcon
+                icon={Clock01Icon}
+                strokeWidth={2}
+                className="size-3.5"
+              />
+              {progress}%
+            </span>
+          )}
+        </div>
+
+        <CardContent className="flex flex-col gap-1 px-3 py-2.5">
+          <CardTitle className="truncate text-sm font-medium transition-colors group-hover:text-primary">
+            {project.title}
+          </CardTitle>
+          <p className="truncate font-mono text-[11px] text-muted-foreground">
+            {project.clipCount} clips | {formatProjectDate(project.createdAt)}
+          </p>
+        </CardContent>
+      </Card>
+    </Link>
   );
 }
 
