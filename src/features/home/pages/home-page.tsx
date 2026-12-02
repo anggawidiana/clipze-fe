@@ -1,27 +1,25 @@
-import { useQuery } from "@tanstack/react-query";
 import logo from "@/assets/logo.png";
-import recentProjectThumbnail from "@/assets/hero.png";
 import {
   RecentProjects,
   type RecentProject,
 } from "@/features/home/components/recent-projects";
 import { VideoSourceInput } from "@/features/home/components/video-source-input";
-import { jobsService } from "@/services/jobs-service";
+import { useJobsQuery } from "@/hooks/use-jobs-query";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { resolveApiUrl } from "@/lib/axios";
+import { getJobDisplayTitle } from "@/lib/job-display";
 
 export default function HomePage() {
-  const { data: jobs = [] } = useQuery({
-    queryKey: ["jobs"],
-    queryFn: () => jobsService.getJobs(),
-  });
+  const { data: jobs = [], isLoading, isError, error } = useJobsQuery();
 
   const recentProjects: RecentProject[] = jobs.slice(0, 6).map((job) => ({
     id: job.id,
-    title: job.title,
-    clipCount: job.clips?.length ?? 0,
+    title: getJobDisplayTitle(job),
+    clipCount: job.clipCount,
     createdAt: job.createdAt,
     status: job.status,
     progress: job.progress,
-    thumbnailUrl: job.clips?.[0]?.thumbnailUrl || recentProjectThumbnail,
+    thumbnailUrl: resolveApiUrl(job.thumbnailUrl),
   }));
 
   return (
@@ -47,7 +45,23 @@ export default function HomePage() {
       </section>
 
       {/* RECENT PROJECTS */}
-      <RecentProjects projects={recentProjects} />
+      {isError ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold sm:text-2xl">Recent Projects</h2>
+          <p className="text-xs text-destructive">
+            {getApiErrorMessage(error)}
+          </p>
+        </section>
+      ) : isLoading ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold sm:text-2xl">Recent Projects</h2>
+          <p className="text-sm text-muted-foreground">
+            Memuat proyek terbaru...
+          </p>
+        </section>
+      ) : (
+        <RecentProjects projects={recentProjects} />
+      )}
     </div>
   );
 }

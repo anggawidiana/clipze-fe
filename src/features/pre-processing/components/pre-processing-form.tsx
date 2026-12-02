@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  AlertCircleIcon,
   ArrowLeft02Icon,
   SparklesIcon,
   FileVideoIcon,
@@ -40,9 +40,14 @@ import {
   AspectRatioPreview,
   type AspectRatio,
 } from "@/features/pre-processing/components/aspect-ratio-preview";
+import { useCreateJob } from "@/features/pre-processing/hooks/use-create-job";
+import {
+  createJobSchema,
+  type CreateJobFormValues,
+} from "@/features/pre-processing/schemas/create-job-schema";
 import { useProjectCreation } from "@/hooks/use-project-creation";
-import { jobsService } from "@/services/jobs-service";
-import type { DurationPreset, SpokenLanguage } from "@/types/job";
+import { getApiErrorMessage } from "@/lib/api-error";
+import type { CreateJobInput } from "@/types/job";
 
 const languageItems = [
   { value: "auto", label: "Deteksi otomatis" },
@@ -65,23 +70,13 @@ const aspectRatioOptions: ReadonlyArray<{
   { value: "1:1", label: "1:1" },
 ];
 
-const formSchema = z.object({
-  language: z.enum(["auto", "id", "en"] as const),
-  durationPreset: z.enum(["short", "medium", "long"] as const),
-  aspectRatio: z.enum(["16:9", "9:16", "1:1"] as const),
-});
-
-type FormValues = z.infer<typeof formSchema>;
-
 export function PreProcessingForm() {
   const navigate = useNavigate();
   const { videoSource } = useProjectCreation();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const createJob = useCreateJob();
 
-  const defaultTitle = videoSource?.title || "Kenapa Mereka Bersatu Sih_!!!";
-
-  const { control, handleSubmit } = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+  const { control, handleSubmit } = useForm<CreateJobFormValues>({
+    resolver: zodResolver(createJobSchema),
     defaultValues: {
       language: "auto",
       durationPreset: "medium",
@@ -89,26 +84,33 @@ export function PreProcessingForm() {
     },
   });
 
-  async function onSubmit(values: FormValues) {
-    setIsSubmitting(true);
-    try {
-      const createdJob = await jobsService.createJob({
-        title: defaultTitle,
-        sourceType: videoSource?.type === "file" ? "file" : "url",
-        file: videoSource?.file,
-        previewUrl: videoSource?.previewUrl,
-        url: videoSource?.url,
-        durationPreset: values.durationPreset as DurationPreset,
-        language: values.language as SpokenLanguage,
-        aspectRatio: values.aspectRatio as AspectRatio,
-      });
-
-      // Navigate to /processing with URL hash #<job-id> as required by ARCHITECTURE.md
-      navigate(`/processing#${createdJob.id}`);
-    } catch (error) {
-      console.error("Gagal membuat job:", error);
-      setIsSubmitting(false);
+  useEffect(() => {
+    if (!videoSource) {
+      navigate("/", { replace: true });
     }
+  }, [navigate, videoSource]);
+
+  function onSubmit(values: CreateJobFormValues) {
+    if (!videoSource) {
+      return;
+    }
+
+    const input: CreateJobInput = {
+      sourceType: videoSource.type === "file" ? "file" : "url",
+      file: videoSource.type === "file" ? videoSource.file : undefined,
+      sourceUrl: videoSource.type === "link" ? videoSource.url : undefined,
+      durationPreset: values.durationPreset,
+      language: values.language,
+      aspectRatio: values.aspectRatio,
+    };
+
+    createJob.mutate(input, {
+      onSuccess: (job) => navigate(`/processing#${job.id}`),
+    });
+  }
+
+  if (!videoSource) {
+    return null;
   }
 
   function handleBackToHome() {
@@ -175,11 +177,11 @@ export function PreProcessingForm() {
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{defaultTitle}</p>
+              <p className="truncate text-sm font-medium">{videoSource.title}</p>
               <p className="text-xs text-muted-foreground">
-                {videoSource?.sizeFormatted
+                {videoSource.sizeFormatted
                   ? `Ukuran: ${videoSource.sizeFormatted}`
-                  : videoSource?.url
+                  : videoSource.url
                   ? videoSource.url
                   : "Video Sumber Siap"}
               </p>
@@ -315,13 +317,27 @@ export function PreProcessingForm() {
               )}
             />
           </FieldSet>
+
+          {createJob.isError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
+            >
+              <HugeiconsIcon
+                icon={AlertCircleIcon}
+                strokeWidth={2}
+                className="mt-0.5 size-4 shrink-0"
+              />
+              <span>{getApiErrorMessage(createJob.error)}</span>
+            </div>
+          )}
         </CardContent>
 
         <CardFooter>
           <Button
             type="submit"
             size="lg"
-            disabled={isSubmitting}
+            disabled={createJob.isPending}
             className="h-11 w-full rounded-full font-semibold"
           >
             <HugeiconsIcon
@@ -329,7 +345,7 @@ export function PreProcessingForm() {
               strokeWidth={2}
               className="size-4"
             />
-            {isSubmitting ? "Memproses..." : "Find clips"}
+            {createJob.isPending ? "Memproses..." : "Find clips"}
           </Button>
         </CardFooter>
       </Card>

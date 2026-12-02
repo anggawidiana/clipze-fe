@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 
 interface ProjectDetailHeaderProps {
   clipCount: number;
+  isDownloadingAll?: boolean;
   onBackToProjects?: () => void;
   onDownloadAll?: () => void;
 }
 
 export function ProjectDetailHeader({
   clipCount,
+  isDownloadingAll = false,
   onBackToProjects,
   onDownloadAll,
 }: ProjectDetailHeaderProps) {
@@ -47,9 +49,10 @@ export function ProjectDetailHeader({
           <Button
             type="button"
             onClick={onDownloadAll}
+            disabled={isDownloadingAll || clipCount === 0}
             className="h-9 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 sm:h-10 sm:px-5 sm:text-sm"
           >
-            Download all ZIP
+            {isDownloadingAll ? "Menyiapkan ZIP..." : "Download all ZIP"}
           </Button>
         </div>
       </div>

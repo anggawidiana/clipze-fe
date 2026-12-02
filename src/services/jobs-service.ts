@@ -1,73 +1,185 @@
-import type { Job, CreateJobInput } from "@/types/job";
-import {
-  getMockJobs,
-  getMockJobById,
-  createMockJob,
-} from "./mock-jobs-data";
+import axios from "axios";
+import { apiClient, resolveApiUrl } from "@/lib/axios";
+import type {
+  ApiEnvelope,
+  ApiMeta,
+  CreateJobInput,
+  DurationPreset,
+  JobDetail,
+  JobSummary,
+} from "@/types/job";
 
-// By default we use mock mode so everything runs client-side with no backend needed
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
+const JOBS_PATH = "/jobs";
+const MAX_PAGE_SIZE = 100;
+
+const DURATION_SECONDS: Record<DurationPreset, number> = {
+  short: 15,
+  medium: 30,
+  long: 60,
+};
+
+interface JobListPage {
+  jobs: JobSummary[];
+  meta: ApiMeta | null;
+}
+
+async function fetchJobsPage(page: number): Promise<JobListPage> {
+  const { data } = await apiClient.get<ApiEnvelope<JobSummary[]>>(JOBS_PATH, {
+    params: { page, limit: MAX_PAGE_SIZE },
+  });
+
+  return { jobs: data.data, meta: data.meta };
+}
+
+function buildJobRequest(input: CreateJobInput): {
+  payload: FormData | Record<string, string | number>;
+} {
+  const options = {
+    durationSeconds: DURATION_SECONDS[input.durationPreset],
+    language: input.language,
+    aspectRatio: input.aspectRatio,
+  };
+
+  if (input.sourceType === "file") {
+    if (!input.file) {
+      throw new Error("File video belum dipilih.");
+    }
+
+    const formData = new FormData();
+    formData.append("file", input.file);
+    formData.append("durationSeconds", String(options.durationSeconds));
+    formData.append("language", options.language);
+    formData.append("aspectRatio", options.aspectRatio);
+
+    return { payload: formData };
+  }
+
+  if (!input.sourceUrl) {
+    throw new Error("Link video belum diisi.");
+  }
+
+  return {
+    payload: { sourceUrl: input.sourceUrl, ...options },
+  };
+}
+
+function parseContentDispositionFileName(header: unknown): string | null {
+  if (typeof header !== "string") {
+    return null;
+  }
+
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      return encoded[1];
+    }
+  }
+
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain?.[1] ?? null;
+}
+
+function saveBlob(blob: Blob, fileName: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+}
+
+async function normalizeBlobError(error: unknown): Promise<unknown> {
+  if (!axios.isAxiosError(error) || !(error.response?.data instanceof Blob)) {
+    return error;
+  }
+
+  try {
+    const text = await error.response.data.text();
+    const parsed: unknown = JSON.parse(text);
+    (error.response as { data: unknown }).data = parsed;
+  } catch {
+    // Keep the original error when the response body is not JSON.
+  }
+
+  return error;
+}
+
+async function downloadFile(
+  requestUrl: string,
+  fallbackFileName: string,
+): Promise<void> {
+  try {
+    const response = await apiClient.get<Blob>(requestUrl, {
+      responseType: "blob",
+    });
+    const fileName =
+      parseContentDispositionFileName(
+        response.headers["content-disposition"],
+      ) ?? fallbackFileName;
+
+    saveBlob(response.data, fileName);
+  } catch (error) {
+    throw await normalizeBlobError(error);
+  }
+}
 
 export const jobsService = {
-  async getJobs(): Promise<Job[]> {
-    if (USE_MOCK) {
-      await new Promise((r) => setTimeout(r, 200));
-      return getMockJobs();
+  /** Retrieves every Job, following the backend pagination until the last page. */
+  async getJobs(): Promise<JobSummary[]> {
+    const firstPage = await fetchJobsPage(1);
+    const jobs = [...firstPage.jobs];
+    const totalPages =
+      typeof firstPage.meta?.totalPages === "number"
+        ? firstPage.meta.totalPages
+        : 1;
+
+    for (let page = 2; page <= totalPages; page += 1) {
+      const nextPage = await fetchJobsPage(page);
+      jobs.push(...nextPage.jobs);
     }
-    // Real backend call: const { data } = await apiClient.get<Job[]>("/jobs"); return data;
-    return getMockJobs();
+
+    return jobs;
   },
 
-  async getJobById(id: string): Promise<Job | null> {
-    if (USE_MOCK) {
-      await new Promise((r) => setTimeout(r, 100));
-      return getMockJobById(id);
-    }
-    // Real backend call: const { data } = await apiClient.get<Job>(`/jobs/${id}`); return data;
-    return getMockJobById(id);
-  },
-
-  async createJob(input: CreateJobInput): Promise<Job> {
-    if (USE_MOCK) {
-      await new Promise((r) => setTimeout(r, 300));
-      return createMockJob(input);
-    }
-    // Real backend call: multipart/form-data upload via apiClient.post("/jobs", formData)
-    return createMockJob(input);
-  },
-
-  downloadClip(jobId: string, clipId: string, title?: string) {
-    const filename = `${title || clipId}.mp4`;
-    // Create simulated file download
-    const blob = new Blob(
-      [
-        `Simulated MP4 video content for Clipze Job ${jobId}, Clip ${clipId}\nFile: ${filename}`,
-      ],
-      { type: "video/mp4" }
+  async getJobById(id: string): Promise<JobDetail> {
+    const { data } = await apiClient.get<ApiEnvelope<JobDetail>>(
+      `${JOBS_PATH}/${encodeURIComponent(id)}`,
     );
-    const downloadUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = downloadUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(downloadUrl);
+
+    return data.data;
   },
 
-  downloadAllClips(jobId: string) {
-    const filename = `clipze-project-${jobId}-clips.zip`;
-    const blob = new Blob(
-      [`Simulated ZIP bundle for Clipze Project ${jobId}`],
-      { type: "application/zip" }
+  async createJob(input: CreateJobInput): Promise<JobDetail> {
+    const { payload } = buildJobRequest(input);
+    const { data } = await apiClient.post<ApiEnvelope<JobDetail>>(
+      JOBS_PATH,
+      payload,
     );
-    const downloadUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = downloadUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(downloadUrl);
+
+    return data.data;
+  },
+
+  async downloadClip(
+    downloadUrl: string,
+    fallbackFileName: string,
+  ): Promise<void> {
+    const absoluteUrl = resolveApiUrl(downloadUrl);
+
+    if (!absoluteUrl) {
+      throw new Error("Link unduhan klip tidak tersedia.");
+    }
+
+    await downloadFile(absoluteUrl, fallbackFileName);
+  },
+
+  async downloadAllClips(jobId: string): Promise<void> {
+    await downloadFile(
+      `${JOBS_PATH}/${encodeURIComponent(jobId)}/download`,
+      `job-${jobId}-clips.zip`,
+    );
   },
 };

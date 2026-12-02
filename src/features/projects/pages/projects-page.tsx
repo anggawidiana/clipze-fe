@@ -1,24 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import recentProjectThumbnail from "@/assets/hero.png";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { Button } from "@/components/ui/button";
 import { ProjectCard } from "@/features/projects/components/project-card";
-import type { ProjectItem } from "@/features/projects/types";
-import { jobsService } from "@/services/jobs-service";
+import { mapJobToProjectItem } from "@/features/projects/lib/map-project";
+import { useJobsQuery } from "@/hooks/use-jobs-query";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 export default function ProjectsPage() {
-  const { data: jobs = [], isLoading } = useQuery({
-    queryKey: ["jobs"],
-    queryFn: () => jobsService.getJobs(),
-  });
-
-  const projects: ProjectItem[] = jobs.map((job) => ({
-    id: job.id,
-    title: job.title,
-    clipCount: job.clips?.length ?? 0,
-    createdAt: job.createdAt,
-    status: job.status,
-    progress: job.progress,
-    thumbnailUrl: job.clips?.[0]?.thumbnailUrl || recentProjectThumbnail,
-  }));
+  const { data: jobs = [], isLoading, isError, error, refetch } = useJobsQuery();
+  const projects = jobs.map(mapJobToProjectItem);
 
   return (
     <div className="flex flex-col gap-6 px-4 sm:gap-8 sm:px-0">
@@ -33,7 +23,32 @@ export default function ProjectsPage() {
       </div>
 
       {/* Projects Grid */}
-      {isLoading ? (
+      {isError ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-12 text-center">
+          <HugeiconsIcon
+            icon={AlertCircleIcon}
+            strokeWidth={2}
+            className="size-5 text-destructive"
+          />
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              Gagal memuat proyek
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {getApiErrorMessage(error)}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void refetch()}
+            className="rounded-full"
+          >
+            Coba Lagi
+          </Button>
+        </div>
+      ) : isLoading ? (
         <div className="flex justify-center py-12 text-sm text-muted-foreground">
           Memuat daftar proyek...
         </div>

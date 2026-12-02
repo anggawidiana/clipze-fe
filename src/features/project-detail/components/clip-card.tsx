@@ -15,11 +15,17 @@ import type { ClipItem } from "../types";
 
 interface ClipCardProps {
   clip: ClipItem;
+  isDownloading?: boolean;
   onDownload?: (clipId: string) => void;
   className?: string;
 }
 
-export function ClipCard({ clip, onDownload, className }: ClipCardProps) {
+export function ClipCard({
+  clip,
+  isDownloading = false,
+  onDownload,
+  className,
+}: ClipCardProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -181,6 +187,7 @@ export function ClipCard({ clip, onDownload, className }: ClipCardProps) {
               type="button"
               variant="outline"
               size="sm"
+              disabled={isDownloading}
               onClick={() => onDownload?.(clip.id)}
               className="gap-1.5 rounded-full px-4 text-xs font-medium"
             >
@@ -189,7 +196,7 @@ export function ClipCard({ clip, onDownload, className }: ClipCardProps) {
                 strokeWidth={2}
                 className="size-3.5"
               />
-              <span>Download Klip</span>
+              <span>{isDownloading ? "Mengunduh..." : "Download Klip"}</span>
             </Button>
           </div>
         </div>

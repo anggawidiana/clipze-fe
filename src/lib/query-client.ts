@@ -1,5 +1,5 @@
-import { QueryClient, type UseMutationOptions } from "@tanstack/react-query";
-import { AxiosError } from "axios";
+import { QueryClient } from "@tanstack/react-query";
+import axios from "axios";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -8,10 +8,10 @@ export const queryClient = new QueryClient({
       gcTime: 10 * 60 * 1000, // 10 minutes
       retry: (failureCount, error) => {
         if (
-          error instanceof AxiosError &&
-          error.status &&
-          error.status >= 400 &&
-          error.status < 500
+          axios.isAxiosError(error) &&
+          error.response?.status &&
+          error.response.status >= 400 &&
+          error.response.status < 500
         ) {
           return false; // Don't retry for 4xx errors
         }
@@ -20,26 +20,5 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
     },
-    mutations: {
-      onError: () => {
-        alert("An error occurred. Please try again later.");
-      },
-    },
   },
 });
-
-export type ApiFnReturnType<FnType extends (...args: any) => Promise<any>> =
-  Awaited<ReturnType<FnType>>;
-
-export type QueryConfig<T extends (...args: any[]) => any> = Omit<
-  ReturnType<T>,
-  "queryKey" | "queryFn"
->;
-
-export type MutationConfig<
-  MutationFnType extends (...args: any) => Promise<any>,
-> = UseMutationOptions<
-  ApiFnReturnType<MutationFnType>,
-  Error,
-  Parameters<MutationFnType>[0]
->;

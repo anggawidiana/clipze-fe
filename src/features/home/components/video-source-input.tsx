@@ -1,9 +1,4 @@
-import {
-  useState,
-  useEffect,
-  type ChangeEvent,
-  type DragEvent,
-} from "react";
+import { useState, type ChangeEvent, type DragEvent } from "react";
 import { useNavigate } from "react-router";
 import { z } from "zod";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -33,13 +28,35 @@ const urlSchema = z
   .string()
   .trim()
   .min(1, "Silakan masukkan link video terlebih dahulu.")
-  .url("Format URL tidak valid. Pastikan diawali dengan https:// atau http://");
+  .url("Format URL tidak valid. Pastikan diawali dengan https:// atau http://")
+  .max(2048, "Link video maksimal 2048 karakter.")
+  .refine(
+    (value) => /^https?:\/\//i.test(value),
+    "Link video harus menggunakan http:// atau https://.",
+  );
+
+const ALLOWED_VIDEO_EXTENSIONS = new Set([
+  ".mp4",
+  ".mov",
+  ".mkv",
+  ".webm",
+  ".m4v",
+]);
+
+const UNSUPPORTED_VIDEO_MESSAGE =
+  "Format video tidak didukung. Gunakan MP4, MOV, MKV, WEBM, atau M4V.";
 
 function formatFileSize(bytes: number) {
   const megabytes = bytes / (1024 * 1024);
   const formatted = megabytes.toFixed(1).replace(/\.0$/, "");
 
   return `${formatted} MB`;
+}
+
+function isSupportedVideoFile(file: File) {
+  const extension = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+
+  return file.type.startsWith("video/") && ALLOWED_VIDEO_EXTENSIONS.has(extension);
 }
 
 interface VideoSourceInputProps {
@@ -53,22 +70,8 @@ export function VideoSourceInput({ className }: VideoSourceInputProps) {
   const [sourceType, setSourceType] = useState<VideoSourceType>("link");
   const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Simulate file upload progress when a file is selected
-  useEffect(() => {
-    if (!file) return;
-
-    const timer1 = setTimeout(() => setUploadProgress(65), 250);
-    const timer2 = setTimeout(() => setUploadProgress(100), 550);
-
-    return () => {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-    };
-  }, [file]);
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     setErrorMessage(null);
@@ -76,13 +79,12 @@ export function VideoSourceInput({ className }: VideoSourceInputProps) {
 
     if (!selectedFile) return;
 
-    if (!selectedFile.type.startsWith("video/")) {
-      setErrorMessage("Format file tidak didukung. Harap pilih file video.");
+    if (!isSupportedVideoFile(selectedFile)) {
+      setErrorMessage(UNSUPPORTED_VIDEO_MESSAGE);
       event.target.value = "";
       return;
     }
 
-    setUploadProgress(15);
     setFile(selectedFile);
     event.target.value = "";
   }
@@ -111,18 +113,16 @@ export function VideoSourceInput({ className }: VideoSourceInputProps) {
     const droppedFile = event.dataTransfer.files?.[0];
     if (!droppedFile) return;
 
-    if (!droppedFile.type.startsWith("video/")) {
-      setErrorMessage("Format file tidak didukung. Harap pilih file video.");
+    if (!isSupportedVideoFile(droppedFile)) {
+      setErrorMessage(UNSUPPORTED_VIDEO_MESSAGE);
       return;
     }
 
-    setUploadProgress(15);
     setFile(droppedFile);
   }
 
   function handleRemoveFile() {
     setFile(null);
-    setUploadProgress(0);
     setErrorMessage(null);
   }
 
@@ -210,24 +210,11 @@ export function VideoSourceInput({ className }: VideoSourceInputProps) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{file.name}</p>
               <p className="text-xs text-muted-foreground">
-                {formatFileSize(file.size)}
-                <span className="sm:hidden">
-                  {" "}
-                  · {uploadProgress < 100 ? `Mengunggah ${uploadProgress}%` : "Siap diproses"}
-                </span>
+                {formatFileSize(file.size)} · Siap diproses
               </p>
-              <div className="mt-1.5 h-1 w-full max-w-24 overflow-hidden rounded-full bg-muted sm:mt-2 sm:max-w-40">
-                <div
-                  className="h-full rounded-full bg-secondary transition-[width] duration-300"
-                  style={{ width: `${uploadProgress}%` }}
-                />
-              </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <span className="hidden text-xs font-medium whitespace-nowrap text-muted-foreground sm:inline">
-                {uploadProgress < 100 ? `Mengunggah ${uploadProgress}%` : "Siap"}
-              </span>
               <Button
                 type="button"
                 variant="ghost"
@@ -241,7 +228,6 @@ export function VideoSourceInput({ className }: VideoSourceInputProps) {
               <Button
                 type="button"
                 size="sm"
-                disabled={uploadProgress < 100}
                 onClick={handleContinueFile}
                 className="rounded-full px-3 text-xs sm:px-4"
               >

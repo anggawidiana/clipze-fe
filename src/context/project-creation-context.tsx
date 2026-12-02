@@ -36,12 +36,18 @@ export function ProjectCreationProvider({ children }: { children: ReactNode }) {
     const megabytes = (file.size / (1024 * 1024)).toFixed(1).replace(/\.0$/, "");
     const title = file.name.replace(/\.[^/.]+$/, ""); // Strip file extension
 
-    setVideoSource({
-      type: "file",
-      file,
-      previewUrl,
-      title: title || "Video File",
-      sizeFormatted: `${megabytes} MB`,
+    setVideoSource((previous) => {
+      if (previous?.previewUrl) {
+        URL.revokeObjectURL(previous.previewUrl);
+      }
+
+      return {
+        type: "file",
+        file,
+        previewUrl,
+        title: title || "Video File",
+        sizeFormatted: `${megabytes} MB`,
+      };
     });
   }, []);
 
@@ -60,19 +66,28 @@ export function ProjectCreationProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    setVideoSource({
-      type: "link",
-      url,
-      title: derivedTitle,
+    setVideoSource((previous) => {
+      if (previous?.previewUrl) {
+        URL.revokeObjectURL(previous.previewUrl);
+      }
+
+      return {
+        type: "link",
+        url,
+        title: derivedTitle,
+      };
     });
   }, []);
 
   const clearSource = useCallback(() => {
-    if (videoSource?.previewUrl) {
-      URL.revokeObjectURL(videoSource.previewUrl);
-    }
-    setVideoSource(null);
-  }, [videoSource]);
+    setVideoSource((previous) => {
+      if (previous?.previewUrl) {
+        URL.revokeObjectURL(previous.previewUrl);
+      }
+
+      return null;
+    });
+  }, []);
 
   return (
     <ProjectCreationContext.Provider
