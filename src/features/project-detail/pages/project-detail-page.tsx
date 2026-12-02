@@ -1,74 +1,70 @@
 import { useNavigate, useParams } from "react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ProjectDetailHeader } from "@/features/project-detail/components/project-detail-header";
 import { ClipCard } from "@/features/project-detail/components/clip-card";
-import type { ClipItem } from "@/features/project-detail/types";
-
-// Mock clip data matching the design reference
-const MOCK_CLIPS: ClipItem[] = [
-  {
-    id: "clip-1",
-    title: "Your highlight, beautifully framed",
-    score: 8.6,
-    startFormatted: "11:42",
-    endFormatted: "12:18",
-    durationFormatted: "00:36 duration",
-    currentTimeFormatted: "00:00",
-    totalTimeFormatted: "00:36",
-    reason:
-      "A turning point with an emotional payoff, delivered as a complete thought.",
-  },
-  {
-    id: "clip-2",
-    title: "Your highlight, beautifully framed",
-    score: 8.6,
-    startFormatted: "11:42",
-    endFormatted: "12:18",
-    durationFormatted: "00:36 duration",
-    currentTimeFormatted: "00:00",
-    totalTimeFormatted: "00:36",
-    reason:
-      "A turning point with an emotional payoff, delivered as a complete thought.",
-  },
-];
+import { jobsService } from "@/services/jobs-service";
 
 export default function ProjectDetailPage() {
   const navigate = useNavigate();
-  const { projectId } = useParams<{ projectId?: string }>();
+  const params = useParams<{ projectId?: string; id?: string }>();
+  const projectId = params.projectId || params.id || "recent-1";
+
+  const { data: job, isLoading } = useQuery({
+    queryKey: ["job", projectId],
+    queryFn: () => jobsService.getJobById(projectId),
+    enabled: !!projectId,
+  });
 
   function handleBackToProjects() {
     navigate("/projects");
   }
 
   function handleDownloadAll() {
-    // In UI slicing mode, log or trigger simulated download
-    console.info("Downloading all clips ZIP for project:", projectId);
+    jobsService.downloadAllClips(projectId);
   }
 
   function handleDownloadClip(clipId: string) {
-    // In UI slicing mode, log or trigger simulated clip download
-    console.info("Downloading clip:", clipId, "for project:", projectId);
+    const selectedClip = job?.clips?.find((c) => c.id === clipId);
+    jobsService.downloadClip(projectId, clipId, selectedClip?.title);
   }
+
+  const clips = job?.clips || [];
 
   return (
     <div className="min-h-svh bg-background py-8 text-foreground sm:py-12">
       <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 sm:gap-8 sm:px-6 lg:px-8">
         {/* Header with navigation and action */}
         <ProjectDetailHeader
-          clipCount={MOCK_CLIPS.length}
+          clipCount={clips.length}
           onBackToProjects={handleBackToProjects}
           onDownloadAll={handleDownloadAll}
         />
 
         {/* Clips list */}
-        <div className="flex flex-col gap-4 sm:gap-6">
-          {MOCK_CLIPS.map((clip) => (
-            <ClipCard
-              key={clip.id}
-              clip={clip}
-              onDownload={handleDownloadClip}
-            />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+            <p className="text-sm">Memuat klip video...</p>
+          </div>
+        ) : clips.length > 0 ? (
+          <div className="flex flex-col gap-4 sm:gap-6">
+            {clips.map((clip) => (
+              <ClipCard
+                key={clip.id}
+                clip={clip}
+                onDownload={handleDownloadClip}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border py-16 text-center">
+            <p className="text-sm font-medium text-foreground">
+              Tidak ada klip yang ditemukan
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {job?.errorMessage || "Tidak ada momen yang memenuhi ambang batas kualitas."}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -25,9 +25,16 @@ export function ProjectCard({ project, className }: ProjectCardProps) {
     Math.max(0, Math.round(project.progress ?? 0)),
   );
 
+  // Per ARCHITECTURE.md:
+  // Clicking queued or running navigates to /processing#<id>
+  // Clicking done navigates to /projects/:id
+  const targetRoute = isProcessing(project.status)
+    ? `/processing#${project.id}`
+    : `/projects/${project.id}`;
+
   return (
     <Link
-      to={`/projects/${project.id}`}
+      to={targetRoute}
       className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
     >
       <Card

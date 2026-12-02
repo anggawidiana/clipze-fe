@@ -1,0 +1,12 @@
+import { useContext } from "react";
+import { ProjectCreationContext } from "@/context/project-creation-context";
+
+export function useProjectCreation() {
+  const context = useContext(ProjectCreationContext);
+  if (!context) {
+    throw new Error(
+      "useProjectCreation must be used within a ProjectCreationProvider"
+    );
+  }
+  return context;
+}

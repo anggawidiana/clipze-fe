@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ProcessingCard } from "@/features/processing/components/processing-card";
 import type { ProcessingStatus } from "@/features/processing/types";
 import { Button } from "@/components/ui/button";
+import { jobsService } from "@/services/jobs-service";
 
 export default function ProcessingPage() {
   const navigate = useNavigate();
@@ -11,11 +13,46 @@ export default function ProcessingPage() {
 
   // Extract job ID from URL hash (#<job-id>) or path parameter
   const rawHash = location.hash.replace(/^#/, "");
-  const jobId = rawHash || params.jobId || "clipze-7f8a9b";
+  const jobId = rawHash || params.jobId || "recent-3";
 
-  // UI state for slicing preview (data fetching will be integrated later)
-  const [currentStatus, setCurrentStatus] = useState<ProcessingStatus>("running");
-  const [currentProgress, setCurrentProgress] = useState(48);
+  // Optional preview override for manual UI testing
+  const [overrideStatus, setOverrideStatus] = useState<ProcessingStatus | null>(null);
+  const [overrideProgress, setOverrideProgress] = useState<number | null>(null);
+
+  // Poll job status every 2 seconds while queued or running
+  const { data: job } = useQuery({
+    queryKey: ["job", jobId],
+    queryFn: () => jobsService.getJobById(jobId),
+    enabled: !!jobId,
+    refetchInterval: (query) => {
+      // If manual override is active, stop polling
+      if (overrideStatus) return false;
+      const data = query.state.data;
+      if (!data) return 2000;
+      if (data.status === "queued" || data.status === "running") {
+        return 2000;
+      }
+      return false; // Stop polling on done or error
+    },
+  });
+
+  const effectiveStatus: ProcessingStatus =
+    overrideStatus ?? (job?.status as ProcessingStatus) ?? "running";
+  const effectiveProgress =
+    overrideProgress ?? job?.progress ?? 0;
+  const effectiveTitle = job?.title ?? "Kenapa Mereka Bersatu Sih_!!!";
+  const effectiveError =
+    job?.errorMessage ?? "Format video tidak didukung atau file mengalami kerusakan saat diunggah.";
+
+  // Auto-redirect to Project Detail when job status is done
+  useEffect(() => {
+    if (job?.status === "done" && !overrideStatus) {
+      const timer = setTimeout(() => {
+        navigate(`/projects/${job.id}`);
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+  }, [job?.status, job?.id, navigate, overrideStatus]);
 
   function handleBackToHome() {
     navigate("/");
@@ -28,11 +65,11 @@ export default function ProcessingPage() {
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center bg-background px-4 py-8 sm:px-6">
       <ProcessingCard
-        status={currentStatus}
-        progress={currentProgress}
+        status={effectiveStatus}
+        progress={effectiveProgress}
         jobId={jobId}
-        videoTitle="Kenapa Mereka Bersatu Sih_!!!"
-        errorMessage="Format video tidak didukung atau file mengalami kerusakan saat diunggah."
+        videoTitle={effectiveTitle}
+        errorMessage={effectiveError}
         onBackToHome={handleBackToHome}
         onRetry={handleRetry}
       />
@@ -48,8 +85,11 @@ export default function ProcessingPage() {
         <Button
           type="button"
           size="xs"
-          variant={currentStatus === "queued" ? "default" : "ghost"}
-          onClick={() => setCurrentStatus("queued")}
+          variant={effectiveStatus === "queued" ? "default" : "ghost"}
+          onClick={() => {
+            setOverrideStatus("queued");
+            setOverrideProgress(0);
+          }}
           className="rounded-full text-xs"
         >
           Queued
@@ -58,13 +98,13 @@ export default function ProcessingPage() {
           type="button"
           size="xs"
           variant={
-            currentStatus === "running" && currentProgress === 48
+            effectiveStatus === "running" && effectiveProgress === 48
               ? "default"
               : "ghost"
           }
           onClick={() => {
-            setCurrentStatus("running");
-            setCurrentProgress(48);
+            setOverrideStatus("running");
+            setOverrideProgress(48);
           }}
           className="rounded-full text-xs"
         >
@@ -74,13 +114,13 @@ export default function ProcessingPage() {
           type="button"
           size="xs"
           variant={
-            currentStatus === "running" && currentProgress === 92
+            effectiveStatus === "running" && effectiveProgress === 92
               ? "default"
               : "ghost"
           }
           onClick={() => {
-            setCurrentStatus("running");
-            setCurrentProgress(92);
+            setOverrideStatus("running");
+            setOverrideProgress(92);
           }}
           className="rounded-full text-xs"
         >
@@ -89,12 +129,28 @@ export default function ProcessingPage() {
         <Button
           type="button"
           size="xs"
-          variant={currentStatus === "error" ? "destructive" : "ghost"}
-          onClick={() => setCurrentStatus("error")}
+          variant={effectiveStatus === "error" ? "destructive" : "ghost"}
+          onClick={() => {
+            setOverrideStatus("error");
+          }}
           className="rounded-full text-xs"
         >
           Error
         </Button>
+        {overrideStatus && (
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => {
+              setOverrideStatus(null);
+              setOverrideProgress(null);
+            }}
+            className="rounded-full text-xs text-secondary"
+          >
+            Reset to Live
+          </Button>
+        )}
       </aside>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import logo from "@/assets/logo.png";
 import recentProjectThumbnail from "@/assets/hero.png";
 import {
@@ -5,28 +6,24 @@ import {
   type RecentProject,
 } from "@/features/home/components/recent-projects";
 import { VideoSourceInput } from "@/features/home/components/video-source-input";
-
-const recentProjects: RecentProject[] = [
-  {
-    id: "recent-1",
-    title: "Kenapa Mereka Bersatu Sih_!!!",
-    clipCount: 35,
-    createdAt: "2026-10-20",
-    status: "done",
-    thumbnailUrl: recentProjectThumbnail,
-  },
-  {
-    id: "recent-2",
-    title: "Kenapa Mereka Bersatu Sih_!!!",
-    clipCount: 35,
-    createdAt: "2026-10-20",
-    status: "running",
-    progress: 15,
-    thumbnailUrl: recentProjectThumbnail,
-  },
-];
+import { jobsService } from "@/services/jobs-service";
 
 export default function HomePage() {
+  const { data: jobs = [] } = useQuery({
+    queryKey: ["jobs"],
+    queryFn: () => jobsService.getJobs(),
+  });
+
+  const recentProjects: RecentProject[] = jobs.slice(0, 6).map((job) => ({
+    id: job.id,
+    title: job.title,
+    clipCount: job.clips?.length ?? 0,
+    createdAt: job.createdAt,
+    status: job.status,
+    progress: job.progress,
+    thumbnailUrl: job.clips?.[0]?.thumbnailUrl || recentProjectThumbnail,
+  }));
+
   return (
     <div className="flex flex-col gap-6 px-4 sm:gap-8 sm:px-0">
       {/* LOGO */}

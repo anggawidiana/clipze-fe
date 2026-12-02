@@ -1,61 +1,25 @@
+import { useQuery } from "@tanstack/react-query";
 import recentProjectThumbnail from "@/assets/hero.png";
 import { ProjectCard } from "@/features/projects/components/project-card";
 import type { ProjectItem } from "@/features/projects/types";
-
-const MOCK_PROJECTS: ProjectItem[] = [
-  {
-    id: "recent-1",
-    title: "Kenapa Mereka Bersatu Sih_!!!",
-    clipCount: 35,
-    createdAt: "2026-10-20",
-    status: "done",
-    thumbnailUrl: recentProjectThumbnail,
-  },
-  {
-    id: "recent-2",
-    title: "Tips Coding Efektif dengan AI",
-    clipCount: 12,
-    createdAt: "2026-10-18",
-    status: "done",
-    thumbnailUrl: recentProjectThumbnail,
-  },
-  {
-    id: "recent-3",
-    title: "Podcast Seputar Teknologi #42",
-    clipCount: 0,
-    createdAt: "2026-10-15",
-    status: "running",
-    progress: 48,
-    thumbnailUrl: recentProjectThumbnail,
-  },
-  {
-    id: "recent-4",
-    title: "Belajar React 19 dalam 1 Jam",
-    clipCount: 18,
-    createdAt: "2026-10-12",
-    status: "done",
-    thumbnailUrl: recentProjectThumbnail,
-  },
-  {
-    id: "recent-5",
-    title: "Strategi Scale-up Startup 2027",
-    clipCount: 24,
-    createdAt: "2026-10-08",
-    status: "done",
-    thumbnailUrl: recentProjectThumbnail,
-  },
-  {
-    id: "recent-6",
-    title: "Review Gadget Terbaru Minggu Ini",
-    clipCount: 0,
-    createdAt: "2026-10-05",
-    status: "queued",
-    progress: 0,
-    thumbnailUrl: recentProjectThumbnail,
-  },
-];
+import { jobsService } from "@/services/jobs-service";
 
 export default function ProjectsPage() {
+  const { data: jobs = [], isLoading } = useQuery({
+    queryKey: ["jobs"],
+    queryFn: () => jobsService.getJobs(),
+  });
+
+  const projects: ProjectItem[] = jobs.map((job) => ({
+    id: job.id,
+    title: job.title,
+    clipCount: job.clips?.length ?? 0,
+    createdAt: job.createdAt,
+    status: job.status,
+    progress: job.progress,
+    thumbnailUrl: job.clips?.[0]?.thumbnailUrl || recentProjectThumbnail,
+  }));
+
   return (
     <div className="flex flex-col gap-6 px-4 sm:gap-8 sm:px-0">
       {/* Header Section */}
@@ -69,9 +33,13 @@ export default function ProjectsPage() {
       </div>
 
       {/* Projects Grid */}
-      {MOCK_PROJECTS.length > 0 ? (
+      {isLoading ? (
+        <div className="flex justify-center py-12 text-sm text-muted-foreground">
+          Memuat daftar proyek...
+        </div>
+      ) : projects.length > 0 ? (
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
-          {MOCK_PROJECTS.map((project) => (
+          {projects.map((project) => (
             <ProjectCard key={project.id} project={project} />
           ))}
         </div>

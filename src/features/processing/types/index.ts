@@ -1,4 +1,4 @@
-export type ProcessingStatus = "queued" | "running" | "error";
+export type ProcessingStatus = "queued" | "running" | "done" | "error";
 
 export interface ProcessingCardProps {
   status: ProcessingStatus;

@@ -36,9 +36,13 @@ function RecentProjectCard({ project }: { project: RecentProject }) {
     Math.max(0, Math.round(project.progress ?? 0)),
   );
 
+  const targetRoute = isProcessing(project.status)
+    ? `/processing#${project.id}`
+    : `/projects/${project.id}`;
+
   return (
     <Link
-      to={`/projects/${project.id}`}
+      to={targetRoute}
       className="group block shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
     >
       <Card
@@ -101,7 +105,7 @@ export function RecentProjects({ projects, className }: RecentProjectsProps) {
           ))}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">No projects yet.</p>
+        <p className="text-sm text-muted-foreground">Belum ada proyek terbaru.</p>
       )}
     </section>
   );

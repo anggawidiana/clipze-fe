@@ -1,8 +1,10 @@
+import { useState, useRef } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Download01Icon,
   Maximize02Icon,
   PlayIcon,
+  PauseIcon,
 } from "@hugeicons/core-free-icons";
 
 import { Card } from "@/components/ui/card";
@@ -18,9 +20,31 @@ interface ClipCardProps {
 }
 
 export function ClipCard({ clip, onDownload, className }: ClipCardProps) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
   // Score styling rule from ARCHITECTURE.md & AGENTS.md:
   // score > 8 uses lime styling; score <= 8 uses white styling.
   const isHighScoring = clip.score > 8;
+
+  function togglePlay() {
+    if (!videoRef.current) return;
+    if (isPlaying) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      videoRef.current.play();
+      setIsPlaying(true);
+    }
+  }
+
+  function handleFullscreen() {
+    if (videoRef.current) {
+      if (videoRef.current.requestFullscreen) {
+        videoRef.current.requestFullscreen();
+      }
+    }
+  }
 
   return (
     <Card
@@ -31,43 +55,55 @@ export function ClipCard({ clip, onDownload, className }: ClipCardProps) {
     >
       <div className="flex flex-col gap-4 sm:gap-5 md:flex-row md:gap-6">
         {/* Left Column: Video Preview Frame (9:16 portrait format) */}
-        <div className="relative mx-auto flex aspect-9/16 h-72 w-full max-w-[180px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-border/70 bg-input/40 p-3 sm:h-80 sm:max-w-[200px] md:mx-0">
-          {/* Background Poster / Silhouette Placeholder */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            {clip.thumbnailUrl ? (
-              <img
-                src={clip.thumbnailUrl}
-                alt={clip.title}
-                className="size-full object-cover"
-              />
-            ) : (
-              <div className="flex flex-col items-center justify-center opacity-30">
-                <div className="size-16 rounded-full bg-foreground/20" />
-                <div className="-mt-2 h-16 w-24 rounded-t-3xl bg-foreground/20" />
-              </div>
-            )}
-          </div>
+        <div className="relative mx-auto flex aspect-9/16 h-72 w-full max-w-[180px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-border/70 bg-black p-3 sm:h-80 sm:max-w-[200px] md:mx-0">
+          {/* Active video player element */}
+          {clip.videoUrl ? (
+            <video
+              ref={videoRef}
+              src={clip.videoUrl}
+              playsInline
+              loop
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              className="absolute inset-0 size-full object-cover"
+            />
+          ) : clip.thumbnailUrl ? (
+            <img
+              src={clip.thumbnailUrl}
+              alt={clip.title}
+              className="absolute inset-0 size-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center opacity-30">
+              <div className="size-16 rounded-full bg-foreground/20" />
+              <div className="-mt-2 h-16 w-24 rounded-t-3xl bg-foreground/20" />
+            </div>
+          )}
 
-          {/* Central Play Overlay Button */}
+          {/* Central Play/Pause Overlay Button */}
           <div className="relative z-10 flex flex-1 items-center justify-center">
             <button
               type="button"
-              aria-label={`Play preview for ${clip.title}`}
-              className="flex size-11 items-center justify-center rounded-xl bg-sky-400/80 text-white shadow-lg backdrop-blur-xs transition-transform hover:scale-105 active:scale-95"
+              aria-label={isPlaying ? "Pause preview" : `Play preview for ${clip.title}`}
+              onClick={togglePlay}
+              className={cn(
+                "flex size-11 items-center justify-center rounded-xl bg-sky-400/80 text-white shadow-lg backdrop-blur-xs transition-transform hover:scale-105 active:scale-95",
+                isPlaying && "opacity-0 hover:opacity-100 transition-opacity"
+              )}
             >
               <HugeiconsIcon
-                icon={PlayIcon}
+                icon={isPlaying ? PauseIcon : PlayIcon}
                 strokeWidth={2}
-                className="ml-0.5 size-5 fill-white"
+                className={cn("size-5 fill-white", !isPlaying && "ml-0.5")}
               />
             </button>
           </div>
 
           {/* Bottom Player Overlay Bar */}
-          <div className="relative z-10 flex flex-col gap-1.5 pt-2">
+          <div className="relative z-10 flex flex-col gap-1.5 pt-2 bg-gradient-to-t from-black/80 to-transparent p-1 -m-1 rounded-b-xl">
             {/* Scrubber timeline bar */}
             <div className="h-1 w-full overflow-hidden rounded-full bg-white/20">
-              <div className="h-full w-1/4 rounded-full bg-primary" />
+              <div className="h-full w-1/3 rounded-full bg-primary" />
             </div>
 
             {/* Time display & Fullscreen action */}
@@ -79,6 +115,7 @@ export function ClipCard({ clip, onDownload, className }: ClipCardProps) {
               <button
                 type="button"
                 aria-label="Fullscreen"
+                onClick={handleFullscreen}
                 className="p-0.5 text-white/80 transition-colors hover:text-white"
               >
                 <HugeiconsIcon
@@ -100,53 +137,59 @@ export function ClipCard({ clip, onDownload, className }: ClipCardProps) {
                 <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                   {clip.title}
                 </h2>
-                <div className="mt-1 flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground sm:gap-4">
-                  <span>
-                    {clip.startFormatted} – {clip.endFormatted}
-                  </span>
-                  <span>{clip.durationFormatted}</span>
-                </div>
               </div>
 
-              {/* Score Badge: score > 8 lime, <= 8 white */}
+              {/* Score badge: > 8 uses lime, <= 8 uses white (No yellow as per AGENTS.md) */}
               <div
                 className={cn(
-                  "shrink-0 rounded-md border border-border/60 bg-input/50 px-2.5 py-1 font-mono text-xs font-semibold sm:text-sm",
-                  isHighScoring ? "text-secondary" : "text-foreground"
+                  "flex shrink-0 items-center justify-center rounded-lg border px-2.5 py-1 font-mono text-xs font-bold sm:text-sm",
+                  isHighScoring
+                    ? "border-secondary/40 bg-secondary/10 text-secondary"
+                    : "border-border/80 bg-input/20 text-foreground"
                 )}
               >
-                {clip.score.toFixed(1)} / 10
+                <span>{clip.score.toFixed(1)}</span>
+                <span className="text-[10px] opacity-60">/10</span>
               </div>
             </div>
 
-            <Separator className="my-2 border-border/40" />
-
-            {/* Why This Moment Section */}
-            <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                Why this moment
+            {/* Timestamp & Duration tags */}
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">
+              <span className="rounded-md border border-border/60 bg-input/20 px-2 py-0.5">
+                {clip.startFormatted} - {clip.endFormatted}
               </span>
-              <p className="text-xs leading-relaxed text-foreground/90 sm:text-sm">
+              <span>•</span>
+              <span>{clip.durationFormatted}</span>
+            </div>
+
+            <Separator className="my-1" />
+
+            {/* AI Analysis Reason */}
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Alasan Kurasi AI:
+              </span>
+              <p className="text-sm leading-relaxed text-foreground/90">
                 {clip.reason}
               </p>
             </div>
           </div>
 
-          {/* Bottom Download Action */}
+          {/* Action Row */}
           <div className="mt-4 flex items-center justify-end pt-2 sm:mt-6">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() => onDownload?.(clip.id)}
-              className="h-8 gap-2 rounded-full px-3 text-xs font-medium text-foreground hover:bg-input/40 hover:text-primary sm:text-sm"
+              className="gap-1.5 rounded-full px-4 text-xs font-medium"
             >
               <HugeiconsIcon
                 icon={Download01Icon}
                 strokeWidth={2}
-                className="size-4"
+                className="size-3.5"
               />
-              <span>Download</span>
+              <span>Download Klip</span>
             </Button>
           </div>
         </div>
