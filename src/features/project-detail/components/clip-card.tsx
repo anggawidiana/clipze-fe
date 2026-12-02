@@ -67,6 +67,7 @@ export function ClipCard({
             <video
               ref={videoRef}
               src={clip.videoUrl}
+              poster={clip.thumbnailUrl}
               playsInline
               loop
               onPlay={() => setIsPlaying(true)}
