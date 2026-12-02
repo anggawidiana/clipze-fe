@@ -86,12 +86,12 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
 - Project Detail / Results feature:
   - Displays generated clips with title, score out of 10, start/end timestamps in `mm:ss`, duration in seconds, reason/description, and playable video preview.
   - Score styling rule: score > 8 uses lime styling; score <= 8 uses white styling. Do not use yellow for score state colors.
-  - Actions: individual clip download (`GET /api/jobs/{id}/clips/{n}/download`) and download-all ZIP (`GET /api/jobs/{id}/download-all`).
+  - Actions: individual clip download (`GET /api/jobs/{id}/clips/{clipId}/download`) and download-all ZIP (`GET /api/jobs/{id}/download`).
   - If no clips meet the quality threshold (backend error), display the backend error message with a retry action.
 - All user-facing error and validation messages must be presented in Indonesian.
 - Backend REST API integration:
   - Base URL configured through `VITE_API_BASE_URL`.
-  - Endpoints: `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/{id}`, `GET /api/jobs/{id}/clips/{n}/stream`, `GET /api/jobs/{id}/clips/{n}/download`, `GET /api/jobs/{id}/download-all`.
+  - Endpoints: `POST /api/jobs`, `GET /api/jobs` (paginated), `GET /api/jobs/{id}`, `GET /api/jobs/{id}/clips/{clipId}/stream`, `GET /api/jobs/{id}/clips/{clipId}/download`, `GET /api/jobs/{id}/download`, `GET /api/jobs/{id}/thumbnail`.
 
 ## Code style and implementation
 
@@ -111,7 +111,7 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
 
 - The frontend does not manage persistent storage (no IndexedDB, SQLite, or localStorage for Job entities); server state is owned by the backend and cached via TanStack Query.
 - File uploads must be sent as multipart/form-data using the `file` field to `POST /api/jobs`.
-- Video previews stream from the backend stream endpoint (`/api/jobs/{id}/clips/{n}/stream`). Never attempt to construct direct local filesystem paths.
+- Video previews stream from the backend stream endpoint (`/api/jobs/{id}/clips/{clipId}/stream`). Never attempt to construct direct local filesystem paths.
 - Download actions must use the dedicated backend download endpoints.
 - Do not store raw video blobs or large media files in client-side component state or local storage.
 

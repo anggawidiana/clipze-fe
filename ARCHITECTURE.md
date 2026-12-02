@@ -156,13 +156,13 @@ After selecting a file, the UI displays its filename and file size in MB. Home d
 
 Pre-processing collects the processing options:
 
-| Option | Supported values | Default |
-|---|---|---|
-| Duration preset | Short (15–30s), Medium (30–60s), Long (60–90s) | Medium |
-| Language | Auto, Indonesian (`id`), English (`en`) | Auto |
-| Aspect ratio | `16:9`, `9:16`, `1:1` | Not specified in the PRD |
+| Option | Supported values | Default | API field |
+|---|---|---|---|
+| Duration preset | Short (15–30s), Medium (30–60s), Long (60–90s) | Medium | `durationSeconds`: `15`, `30`, or `60` |
+| Language | Auto, Indonesian (`id`), English (`en`) | Auto | `language` |
+| Aspect ratio | `16:9`, `9:16`, `1:1` | `16:9` in the current UI | `aspectRatio` |
 
-Submitting Pre-processing creates the Job through the existing `POST /api/jobs` endpoint, then navigates to `/processing#<job-id>`.
+Submitting Pre-processing creates the Job through `POST /api/jobs`, then navigates to `/processing#<job-id>`. The request sends `durationSeconds`, `language`, and `aspectRatio`. A local file is sent as `multipart/form-data` using the `file` field; a public video is sent as `sourceUrl`. The frontend does not send a Job title because the backend derives it from the processing result.
 
 Pre-processing is a frontend-only step. It does not introduce a backend stage or endpoint, and it must not call the Python Worker. The video source selected on Home is carried over in frontend state until the Job is submitted; it must not be uploaded before submission.
 
@@ -183,7 +183,7 @@ My Projects displays all Jobs available from the local backend, without user-bas
 - Do not automatically remove Job history.
 - Delete, search, and status-filter features are not included in the MVP.
 
-The current backend API contract discussed for the project does not include a list endpoint. The frontend requires a `GET /api/jobs` endpoint to retrieve the project list. This is an integration requirement and must be aligned with the backend API contract before implementation.
+The backend provides `GET /api/jobs` for the project list. The endpoint is paginated with `page` and `limit` (default `1`/`20`, maximum `100`) and sorts Jobs by creation time, newest first. The frontend retrieves all pages so that My Projects shows the complete history.
 
 ### 3.4 Processing
 
@@ -194,7 +194,7 @@ Job statuses:
 - `queued`: display a waiting state and a short message.
 - `running`: display progress.
 - `done`: automatically navigate to Project Detail / Results.
-- `error`: display an Indonesian error message and a retry action that returns the form to its initial state.
+- `error`: display an Indonesian error message and a retry action that returns the user to Home with a fresh form. The frontend does not resubmit the failed Job; creating a new Job requires selecting the video source again.
 
 Polling behavior:
 
@@ -225,7 +225,7 @@ Score styling:
 - Score equal to or below 8: white styling.
 - Do not use yellow as the score state color.
 
-Provide actions to download an individual clip and download all clips as a ZIP. A single clip is considered a successful result. If no clips meet the quality threshold, display the backend error and suggestion with a retry action.
+Provide actions to download an individual clip and download all clips as a ZIP. Individual clip endpoints use the Clip UUID from `clips[].id` (referred to as `clipId`), not a numeric index. The ZIP is served by `GET /api/jobs/{id}/download`. A single clip is considered a successful result. If no clips meet the quality threshold, display the backend error and suggestion with a retry action that returns to Home.
 
 ## 4. Data Stores
 
@@ -250,15 +250,18 @@ The API contract relevant to the frontend is:
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `POST` | `/api/jobs` | Create a Job from a video file or public URL |
-| `GET` | `/api/jobs` | List Jobs for My Projects; required addition to the discussed API contract |
+| `GET` | `/api/jobs` | List Jobs for My Projects with `page`/`limit` pagination |
 | `GET` | `/api/jobs/{id}` | Retrieve Job status, progress, and clip data |
-| `GET` | `/api/jobs/{id}/clips/{n}/stream` | Stream a generated clip |
-| `GET` | `/api/jobs/{id}/clips/{n}/download` | Download an individual clip |
-| `GET` | `/api/jobs/{id}/download-all` | Download all clips as a ZIP |
+| `GET` | `/api/jobs/{id}/clips/{clipId}/stream` | Stream a generated clip; supports `Range` requests |
+| `GET` | `/api/jobs/{id}/clips/{clipId}/download` | Download an individual clip |
+| `GET` | `/api/jobs/{id}/download` | Download all clips as a ZIP |
+| `GET` | `/api/jobs/{id}/thumbnail` | Retrieve the Job thumbnail |
 
-Job creation accepts either a multipart file using the `file` field or a public video URL, together with the agreed processing options (`min_s`, `max_s`, `aspect_ratio`, and `language`). The frontend must follow the backend's finalized request schema.
+Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), and `aspectRatio` (`16:9`, `9:16`, or `1:1`).
 
-The Job status response includes `status`, `stage`, `progress`, `engine`, and `clips`. The frontend displays status and progress, but does not display internal `stage` or `engine` values.
+Successful responses use the envelope `{ success: true, data, meta }`. Error responses use `{ success: false, error: { code, message } }`; the frontend shows `error.message` in Indonesian when present. `GET /api/jobs` returns pagination metadata in `meta` (`page`, `limit`, `total`, `totalPages`).
+
+The Job detail response includes `status`, `stage`, `progress`, `engine`, and `clips`. Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, and `downloadUrl`. The frontend displays status and progress, but does not display internal `stage` or `engine` values.
 
 The frontend should handle relevant API outcomes, including validation errors, upload-size errors, unknown Job IDs, and errors returned during processing. User-facing validation and processing errors should be presented in Indonesian.
 
@@ -268,7 +271,7 @@ Use:
 
 - `.env` for local environment values.
 - `.env.example` as the committed example/template.
-- `VITE_API_BASE_URL` for the backend base URL.
+- `VITE_API_BASE_URL` for the backend API base URL, including the `/api` prefix (for example `http://localhost:3000/api`).
 - `import.meta.env` to access Vite environment variables.
 
 Vite exposes variables prefixed with `VITE_` to client-side code. Never put secrets or private credentials in these variables.
@@ -309,9 +312,11 @@ The supplied `package.json` identifies the project as a Vite + React + TypeScrip
 | `lint` | `oxlint` | Run Oxlint |
 | `preview` | `vite preview` | Preview the production build locally |
 
-The supplied package manifest did not yet include all dependencies agreed for the target architecture. Add and configure them as implementation proceeds.
+The dependencies agreed for the target architecture (Axios, TanStack Query, React Hook Form, Zod, and `@hookform/resolvers`) are installed. Vitest and React Testing Library are still planned and are not configured yet.
 
 ### 8.2 Agreed frontend dependencies
+
+Installed:
 
 - React 19 and React DOM.
 - Vite.
@@ -322,12 +327,15 @@ The supplied package manifest did not yet include all dependencies agreed for th
 - Axios.
 - TanStack Query.
 - React Hook Form.
-- Zod.
-- Vitest.
-- React Testing Library.
+- Zod and `@hookform/resolvers`.
 - Oxlint.
 
-The exact package versions and package manager are not yet confirmed. Do not infer them from this document.
+Planned but not configured yet:
+
+- Vitest.
+- React Testing Library.
+
+The exact package versions are recorded in `package.json` and `package-lock.json`; the project uses npm.
 
 ### 8.3 Testing
 
@@ -365,7 +373,7 @@ Any future addition should be reflected in this document and aligned with the ba
 | Framework | React 19 |
 | Build tool | Vite |
 | Language | TypeScript |
-| Last updated | 2026-11-27 |
+| Last updated | 2026-12-02 |
 | Team | Not specified |
 
 ## 11. Glossary / Acronyms
