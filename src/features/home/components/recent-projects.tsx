@@ -96,7 +96,7 @@ export function RecentProjects({ projects, className }: RecentProjectsProps) {
       <h2 className="text-xl font-semibold sm:text-2xl">Recent Projects</h2>
 
       {projects.length > 0 ? (
-        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4">
+        <div className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] sm:gap-4">
           {projects.map((project) => (
             <RecentProjectCard
               key={project.id}
