@@ -15,7 +15,7 @@ This repository contains the Clipze frontend. Read this file before making chang
 - Form management and validation: React Hook Form with Zod (planned in architecture). Do not assume `react-hook-form` or `zod` are already installed in `package.json`; inspect the repository before using them.
 - Testing setup: Vitest and React Testing Library (planned in architecture). Do not assume they are already configured or installed; inspect the repository before using them.
 - External communication: Communicate with the NestJS backend exclusively via REST API (`VITE_API_BASE_URL`).
-- Do not introduce user accounts/authentication, job deletion, project search/filtering, subtitles, video editing controls, client-side video processing, or direct calls to the Python Worker into the MVP unless the PRD is explicitly revised.
+- Do not introduce user accounts/authentication, project search/filtering, subtitles, video editing controls, client-side video processing, or direct calls to the Python Worker into the MVP unless the PRD is explicitly revised.
 
 ## Repository structure and boundaries
 
@@ -29,7 +29,7 @@ This repository contains the Clipze frontend. Read this file before making chang
 - `src/types/`: TypeScript type definitions shared across features, if genuinely needed.
 - `src/App.tsx`, `src/main.tsx`, `src/index.css`: application entry points and global styling.
 - Feature-local code should remain inside its feature directory unless it is genuinely shared across multiple features. Do not create empty placeholder directories solely to match architectural diagrams.
-- Keep the frontend responsible for UI presentation, client-side input validation, submitting Job requests, displaying progress/status via polling, and rendering video previews and download actions.
+- Keep the frontend responsible for UI presentation, client-side input validation, submitting Job requests, displaying progress/status via polling, rendering video previews, download actions, and delete confirmation UI.
 - Do not access backend storage paths or local filesystem directories directly from browser code.
 - Do not communicate directly with the Python Worker; all Job actions and queries must go through the NestJS REST API.
 - Do not add unrelated applications, state libraries, or external services without approval.
@@ -76,7 +76,9 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
   - Clicking a `queued` or `running` Job navigates to its Processing page (`/processing#<job-id>`).
   - Clicking a `done` Job navigates to its Project Detail / Results page (`/projects/:id`).
   - A failed Job (`error`) displays its error and provides a retry action.
-  - Job deletion, search, and status filters are not part of the MVP.
+  - Job deletion is allowed from each Job card through a confirmation dialog (permanent deletion of source, clips, and thumbnail). Deleting calls `DELETE /api/jobs/{id}`, then invalidates the Job list query and removes the Job's detail cache; a `404` is treated as already deleted.
+  - Delete is available for `queued`, `done`, and `error` Jobs. While a Job is `running`, the delete action is disabled and shows the tooltip "Job sedang diproses dan belum dapat dihapus."
+  - Search and status filters are not part of the MVP.
 - Processing feature:
   - Displays Job progress percentage from 0 to 100.
   - Does not display internal pipeline stages (`prepare`, `transcribe`, `analyze`, `render`), technical engine details, queue position, ETA, or technical status chips.
@@ -86,12 +88,13 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
 - Project Detail / Results feature:
   - Displays generated clips with title, score out of 10, start/end timestamps in `mm:ss`, duration in seconds, reason/description, and playable video preview.
   - Score styling rule: score > 8 uses lime styling; score <= 8 uses white styling. Do not use yellow for score state colors.
-  - Actions: individual clip download (`GET /api/jobs/{id}/clips/{clipId}/download`) and download-all ZIP (`GET /api/jobs/{id}/download`).
+  - Actions: individual clip download (`GET /api/jobs/{id}/clips/{clipId}/download`), download-all ZIP (`GET /api/jobs/{id}/download`), and a labeled delete-project action using the same confirmation dialog. After successful deletion, navigate to `/projects`.
   - If no clips meet the quality threshold (backend error), display the backend error message with a retry action.
+  - A `404` when loading the Job shows "Proyek tidak ditemukan" / "Proyek ini mungkin sudah dihapus." (Processing shows "Proyek tidak ditemukan atau sudah dihapus.").
 - All user-facing error and validation messages must be presented in Indonesian.
 - Backend REST API integration:
   - Base URL configured through `VITE_API_BASE_URL`.
-  - Endpoints: `POST /api/jobs`, `GET /api/jobs` (paginated), `GET /api/jobs/{id}`, `GET /api/jobs/{id}/clips/{clipId}/stream`, `GET /api/jobs/{id}/clips/{clipId}/download`, `GET /api/jobs/{id}/download`, `GET /api/jobs/{id}/thumbnail`.
+  - Endpoints: `POST /api/jobs`, `GET /api/jobs` (paginated), `GET /api/jobs/{id}`, `DELETE /api/jobs/{id}`, `GET /api/jobs/{id}/clips/{clipId}/stream`, `GET /api/jobs/{id}/clips/{clipId}/download`, `GET /api/jobs/{id}/download`, `GET /api/jobs/{id}/thumbnail`.
 
 ## Code style and implementation
 
@@ -122,8 +125,9 @@ Do not change these without a human deciding first:
 - Product scope or acceptance criteria in the PRD and `ARCHITECTURE.md`.
 - Layout structure (`MainLayout` vs `StandaloneLayout`) and defined route paths.
 - Job statuses, processing polling intervals (2 seconds), or clip scoring rules (> 8 lime, <= 8 white).
+- Deletion behavior: confirmation dialog, hard delete of Job + clips + files through `DELETE /api/jobs/{id}`, and the disabled/409 rule while a Job is `running`.
 - Communication boundaries: never communicate directly with the Python Worker or access local backend files.
-- Introducing user accounts, authentication guards, job deletion, or project search/filter features into the MVP.
+- Introducing user accounts, authentication guards, or project search/filter features into the MVP.
 - Introducing client-side video editing, subtitle generation, or client-side video encoding.
 - Adding unapproved state management libraries (Redux, Zustand) or styling libraries.
 - Dependency additions and package-manager changes.

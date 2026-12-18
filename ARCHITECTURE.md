@@ -110,6 +110,7 @@ Frontend responsibilities:
 - Poll job status while processing.
 - Display completed clip metadata and video previews.
 - Provide individual clip downloads and ZIP download actions through backend endpoints.
+- Allow deleting a Job from My Projects or Project Detail after confirmation, through the backend delete endpoint.
 
 The frontend does not access backend storage paths, invoke the Python Worker directly, or implement video-processing logic.
 
@@ -181,7 +182,10 @@ My Projects displays all Jobs available from the local backend, without user-bas
 - A completed Job opens Project Detail / Results.
 - A failed Job can be opened to view its error and retry.
 - Do not automatically remove Job history.
-- Delete, search, and status-filter features are not included in the MVP.
+- Each Job card provides a delete action (icon button in the card corner). Activating it opens a confirmation dialog with the project title that warns deletion is permanent and removes the source video, clips, and thumbnail. Confirming calls `DELETE /api/jobs/{id}` and the Job disappears from the list.
+- `queued`, `done`, and `error` Jobs can be deleted. While a Job is `running`, its delete action is disabled and shows a tooltip explaining that the Job is still being processed.
+- On successful deletion, invalidate the Job list query (`GET /api/jobs` also feeds the Home Recent Projects strip) and remove the deleted Job's detail query cache. A `404` from the delete endpoint is treated as already deleted.
+- Search and status-filter features are not included in the MVP.
 
 The backend provides `GET /api/jobs` for the project list. The endpoint is paginated with `page` and `limit` (default `1`/`20`, maximum `100`) and sorts Jobs by creation time, newest first. The frontend retrieves all pages so that My Projects shows the complete history.
 
@@ -203,6 +207,7 @@ Polling behavior:
 - Stop polling when status becomes `done` or `error`.
 - Refreshing the page must resume tracking the same Job using the ID in the URL hash.
 - Navigating away from Processing must not cancel the Job.
+- If the Job returns `404` (for example it was deleted), show a "Proyek tidak ditemukan atau sudah dihapus." message and stop polling.
 
 The backend's recovery behavior for queued/running Jobs after a backend restart is not specified here and remains a backend concern.
 
@@ -226,6 +231,8 @@ Score styling:
 - Do not use yellow as the score state color.
 
 Provide actions to download an individual clip and download all clips as a ZIP. Individual clip endpoints use the Clip UUID from `clips[].id` (referred to as `clipId`), not a numeric index. The ZIP is served by `GET /api/jobs/{id}/download`. A single clip is considered a successful result. If no clips meet the quality threshold, display the backend error and suggestion with a retry action that returns to Home.
+
+The header also provides a labeled delete action for the Job. It opens the same confirmation dialog used on My Projects; on success the user is redirected to `/projects`. When `GET /api/jobs/{id}` returns `404` (for example after deletion in another tab), show a "Proyek tidak ditemukan" state instead of a generic error.
 
 ## 4. Data Stores
 
@@ -256,6 +263,7 @@ The API contract relevant to the frontend is:
 | `GET` | `/api/jobs/{id}/clips/{clipId}/download` | Download an individual clip |
 | `GET` | `/api/jobs/{id}/download` | Download all clips as a ZIP |
 | `GET` | `/api/jobs/{id}/thumbnail` | Retrieve the Job thumbnail |
+| `DELETE` | `/api/jobs/{id}` | Permanently delete a Job with its clips and files |
 
 Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), and `aspectRatio` (`16:9`, `9:16`, or `1:1`).
 
@@ -264,6 +272,8 @@ Successful responses use the envelope `{ success: true, data, meta }`. Error res
 The Job detail response includes `status`, `stage`, `progress`, `engine`, and `clips`. Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, and `downloadUrl`. The frontend displays status and progress, but does not display internal `stage` or `engine` values.
 
 The frontend should handle relevant API outcomes, including validation errors, upload-size errors, unknown Job IDs, and errors returned during processing. User-facing validation and processing errors should be presented in Indonesian.
+
+`DELETE /api/jobs/{id}` returns `200` with `{ success: true, data: { id }, meta: null }`. A `404` means the Job does not exist or the id is invalid and is treated by the frontend as already deleted. A `409` (`JOB_NOT_DELETABLE`) means the Job is `running`; the UI disables deletion for running Jobs, and any `409` surfaced from a race is shown as an Indonesian error message inside the dialog. A `500` (`JOB_DELETE_FAILED`) means file cleanup failed and the Job was kept; the error is shown in the dialog so the user can retry.
 
 ### 5.2 Environment configuration
 
@@ -355,7 +365,6 @@ The following items are explicitly outside the agreed MVP scope or remain undeci
 - CI/CD and monitoring.
 - Playwright / end-to-end testing.
 - Authentication and user accounts.
-- Job deletion.
 - My Projects search and status filters.
 - Additional global state-management library.
 - Frontend analytics or tracking.
@@ -373,7 +382,7 @@ Any future addition should be reflected in this document and aligned with the ba
 | Framework | React 19 |
 | Build tool | Vite |
 | Language | TypeScript |
-| Last updated | 2026-12-02 |
+| Last updated | 2026-12-18 |
 | Team | Not specified |
 
 ## 11. Glossary / Acronyms
