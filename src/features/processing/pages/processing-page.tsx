@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useJobProgress } from "@/features/processing/hooks/use-job-progress";
 import { ProcessingCard } from "@/features/processing/components/processing-card";
 import type { ProcessingStatus } from "@/features/processing/types";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, isApiErrorStatus } from "@/lib/api-error";
 import { getJobDisplayTitle } from "@/lib/job-display";
 import { useProjectCreation } from "@/hooks/use-project-creation";
 import { jobKeys } from "@/hooks/use-jobs-query";
@@ -75,7 +75,9 @@ export default function ProcessingPage() {
   const errorMessage =
     status === "error"
       ? jobQuery.isError
-        ? getApiErrorMessage(jobQuery.error)
+        ? isApiErrorStatus(jobQuery.error, 404)
+          ? "Proyek tidak ditemukan atau sudah dihapus."
+          : getApiErrorMessage(jobQuery.error)
         : job?.errorMessage ??
           "Terjadi kendala saat memproses video Anda."
       : undefined;

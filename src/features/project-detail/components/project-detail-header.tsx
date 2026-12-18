@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ interface ProjectDetailHeaderProps {
   isDownloadingAll?: boolean;
   onBackToProjects?: () => void;
   onDownloadAll?: () => void;
+  deleteAction?: ReactNode;
 }
 
 export function ProjectDetailHeader({
@@ -14,6 +16,7 @@ export function ProjectDetailHeader({
   isDownloadingAll = false,
   onBackToProjects,
   onDownloadAll,
+  deleteAction,
 }: ProjectDetailHeaderProps) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -45,6 +48,8 @@ export function ProjectDetailHeader({
           <span className="font-mono text-xs text-muted-foreground sm:text-sm">
             {clipCount} {clipCount === 1 ? "clip" : "clips"} found
           </span>
+
+          {deleteAction}
 
           <Button
             type="button"

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { DeleteProjectButton } from "@/components/delete-project-button";
 import { Button } from "@/components/ui/button";
 import { ClipCard } from "@/features/project-detail/components/clip-card";
 import { ProjectDetailHeader } from "@/features/project-detail/components/project-detail-header";
@@ -11,7 +12,7 @@ import {
 } from "@/features/project-detail/hooks/use-clip-downloads";
 import { mapClipsToItems } from "@/features/project-detail/lib/map-clip";
 import { useJobQuery } from "@/hooks/use-job-query";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, isApiErrorStatus } from "@/lib/api-error";
 import { getJobDisplayTitle } from "@/lib/job-display";
 
 export default function ProjectDetailPage() {
@@ -78,6 +79,16 @@ export default function ProjectDetailPage() {
     );
   }
 
+  if (isApiErrorStatus(jobQuery.error, 404)) {
+    return (
+      <ProjectDetailMessage
+        title="Proyek tidak ditemukan"
+        message="Proyek ini mungkin sudah dihapus."
+        onBackToProjects={handleBackToProjects}
+      />
+    );
+  }
+
   if (jobQuery.isError) {
     return (
       <ProjectDetailMessage
@@ -119,6 +130,16 @@ export default function ProjectDetailPage() {
           onBackToProjects={handleBackToProjects}
           onDownloadAll={handleDownloadAll}
           isDownloadingAll={downloadAll.isPending}
+          deleteAction={
+            job ? (
+              <DeleteProjectButton
+                variant="labeled"
+                jobId={job.id}
+                projectTitle={getJobDisplayTitle(job)}
+                onDeleted={() => navigate("/projects")}
+              />
+            ) : undefined
+          }
         />
 
         {job && (

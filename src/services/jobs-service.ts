@@ -4,6 +4,7 @@ import type {
   ApiEnvelope,
   ApiMeta,
   CreateJobInput,
+  DeleteJobResult,
   DurationPreset,
   JobDetail,
   JobSummary,
@@ -161,6 +162,15 @@ export const jobsService = {
     );
 
     return data.data;
+  },
+
+  /** Deletes a Job, its Clips, and its files. Running Jobs are rejected (409). */
+  async deleteJob(id: string): Promise<string> {
+    const { data } = await apiClient.delete<ApiEnvelope<DeleteJobResult>>(
+      `${JOBS_PATH}/${encodeURIComponent(id)}`,
+    );
+
+    return data.data.id;
   },
 
   async downloadClip(

@@ -76,3 +76,7 @@ export interface CreateJobInput {
   language: SpokenLanguage;
   aspectRatio: AspectRatio;
 }
+
+export interface DeleteJobResult {
+  id: string;
+}
