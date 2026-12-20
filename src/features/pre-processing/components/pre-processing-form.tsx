@@ -80,7 +80,7 @@ export function PreProcessingForm() {
     defaultValues: {
       language: "auto",
       durationPreset: "medium",
-      aspectRatio: "16:9",
+      aspectRatio: "9:16",
     },
   });
 
