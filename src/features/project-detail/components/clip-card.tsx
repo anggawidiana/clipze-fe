@@ -11,7 +11,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import type { ClipItem } from "../types";
+import type { ClipAspectRatio, ClipItem } from "../types";
+
+const PREVIEW_FRAME_CLASS: Record<ClipAspectRatio, string> = {
+  "9:16": "aspect-9/16 h-72 w-full max-w-[180px] sm:h-80 sm:max-w-[200px]",
+  "16:9": "aspect-video w-full max-w-[320px] sm:max-w-[360px]",
+  "1:1": "aspect-square w-full max-w-[240px] sm:max-w-[260px]",
+};
 
 interface ClipCardProps {
   clip: ClipItem;
@@ -60,8 +66,13 @@ export function ClipCard({
       )}
     >
       <div className="flex flex-col gap-4 sm:gap-5 md:flex-row md:gap-6">
-        {/* Left Column: Video Preview Frame (9:16 portrait format) */}
-        <div className="relative mx-auto flex aspect-9/16 h-72 w-full max-w-[180px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-border/70 bg-black p-3 sm:h-80 sm:max-w-[200px] md:mx-0">
+        {/* Left Column: Video Preview Frame sized to the Job's output ratio */}
+        <div
+          className={cn(
+            "relative mx-auto flex shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-border/70 bg-black p-3 md:mx-0",
+            PREVIEW_FRAME_CLASS[clip.aspectRatio ?? "9:16"]
+          )}
+        >
           {/* Active video player element */}
           {clip.videoUrl ? (
             <video
@@ -72,13 +83,13 @@ export function ClipCard({
               loop
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
-              className="absolute inset-0 size-full object-cover"
+              className="absolute inset-0 size-full object-contain"
             />
           ) : clip.thumbnailUrl ? (
             <img
               src={clip.thumbnailUrl}
               alt={clip.title}
-              className="absolute inset-0 size-full object-cover"
+              className="absolute inset-0 size-full object-contain"
             />
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center opacity-30">

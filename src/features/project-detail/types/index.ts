@@ -1,8 +1,11 @@
+export type ClipAspectRatio = "16:9" | "9:16" | "1:1";
+
 export interface ClipItem {
   id: string;
   order: number;
   title: string;
   score: number;
+  aspectRatio?: ClipAspectRatio;
   startFormatted: string; // e.g. "11:42"
   endFormatted: string; // e.g. "12:18"
   durationFormatted: string; // e.g. "36 detik"

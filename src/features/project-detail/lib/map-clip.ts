@@ -1,7 +1,18 @@
 import { resolveApiUrl } from "@/lib/axios";
 import { formatClock } from "@/lib/time";
-import type { ClipItem } from "@/features/project-detail/types";
+import type {
+  ClipAspectRatio,
+  ClipItem,
+} from "@/features/project-detail/types";
 import type { JobClip, JobDetail } from "@/types/job";
+
+function resolveAspectRatio(value: string | null): ClipAspectRatio {
+  if (value === "16:9" || value === "9:16" || value === "1:1") {
+    return value;
+  }
+
+  return "9:16";
+}
 
 export function mapClipToItem(
   job: JobDetail,
@@ -19,6 +30,7 @@ export function mapClipToItem(
     order: clip.order,
     title: clip.title?.trim() || `Klip ${clip.order}`,
     score: clip.score,
+    aspectRatio: resolveAspectRatio(job.aspectRatio),
     startFormatted,
     endFormatted: formatClock(clip.endSeconds),
     durationFormatted: `${durationSeconds} detik`,
