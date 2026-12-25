@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
@@ -24,6 +24,17 @@ export default function ProjectDetailPage() {
 
   const downloadClip = useDownloadClip();
   const downloadAll = useDownloadAllClips();
+  const [activeClipId, setActiveClipId] = useState<string | null>(null);
+
+  const handleClipPlaybackStart = useCallback((clipId: string) => {
+    setActiveClipId(clipId);
+  }, []);
+
+  const handleClipPlaybackEnd = useCallback((clipId: string) => {
+    setActiveClipId((currentClipId) =>
+      currentClipId === clipId ? null : currentClipId,
+    );
+  }, []);
 
   useEffect(() => {
     if (job?.status === "queued" || job?.status === "running") {
@@ -168,7 +179,10 @@ export default function ProjectDetailPage() {
               <ClipCard
                 key={clip.id}
                 clip={clip}
+                isActive={activeClipId === clip.id}
                 onDownload={handleDownloadClip}
+                onPlaybackStart={handleClipPlaybackStart}
+                onPlaybackEnd={handleClipPlaybackEnd}
                 isDownloading={
                   downloadClip.isPending &&
                   downloadClip.variables?.downloadUrl === clip.downloadUrl

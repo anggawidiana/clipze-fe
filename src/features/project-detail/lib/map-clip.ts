@@ -23,7 +23,6 @@ export function mapClipToItem(
     Math.round(clip.endSeconds - clip.startSeconds),
   );
   const startFormatted = formatClock(clip.startSeconds);
-  const durationFormatted = formatClock(durationSeconds);
 
   return {
     id: clip.id,
@@ -33,9 +32,8 @@ export function mapClipToItem(
     aspectRatio: resolveAspectRatio(job.aspectRatio),
     startFormatted,
     endFormatted: formatClock(clip.endSeconds),
+    durationSeconds,
     durationFormatted: `${durationSeconds} detik`,
-    currentTimeFormatted: "00:00",
-    totalTimeFormatted: durationFormatted,
     reason: clip.reason?.trim() || "Tidak ada alasan kurasi yang tersedia.",
     thumbnailUrl: resolveApiUrl(job.thumbnailUrl),
     videoUrl: resolveApiUrl(clip.streamUrl),

@@ -8,9 +8,8 @@ export interface ClipItem {
   aspectRatio?: ClipAspectRatio;
   startFormatted: string; // e.g. "11:42"
   endFormatted: string; // e.g. "12:18"
+  durationSeconds: number; // e.g. 36
   durationFormatted: string; // e.g. "36 detik"
-  currentTimeFormatted?: string; // e.g. "00:00"
-  totalTimeFormatted?: string; // e.g. "00:36"
   reason: string;
   thumbnailUrl?: string;
   videoUrl?: string;
