@@ -40,6 +40,7 @@ import {
   AspectRatioPreview,
   type AspectRatio,
 } from "@/features/pre-processing/components/aspect-ratio-preview";
+import { FramingModePreview } from "@/features/pre-processing/components/framing-mode-preview";
 import { useCreateJob } from "@/features/pre-processing/hooks/use-create-job";
 import {
   createJobSchema,
@@ -47,7 +48,7 @@ import {
 } from "@/features/pre-processing/schemas/create-job-schema";
 import { useProjectCreation } from "@/hooks/use-project-creation";
 import { getApiErrorMessage } from "@/lib/api-error";
-import type { CreateJobInput } from "@/types/job";
+import type { CreateJobInput, FramingMode } from "@/types/job";
 
 const languageItems = [
   { value: "auto", label: "Deteksi otomatis" },
@@ -70,6 +71,24 @@ const aspectRatioOptions: ReadonlyArray<{
   { value: "1:1", label: "1:1" },
 ];
 
+const framingModeOptions: ReadonlyArray<{
+  value: FramingMode;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "smart",
+    label: "Smart reframe (otomatis)",
+    description:
+      "Mengikuti subjek. Shot lebar/dua orang ditampilkan utuh dengan latar blur.",
+  },
+  {
+    value: "pad",
+    label: "Latar hitam",
+    description: "Video ditampilkan utuh dengan bar hitam di sisi kosong.",
+  },
+];
+
 export function PreProcessingForm() {
   const navigate = useNavigate();
   const { videoSource } = useProjectCreation();
@@ -81,6 +100,7 @@ export function PreProcessingForm() {
       language: "auto",
       durationPreset: "medium",
       aspectRatio: "9:16",
+      framingMode: "smart",
     },
   });
 
@@ -102,6 +122,7 @@ export function PreProcessingForm() {
       durationPreset: values.durationPreset,
       language: values.language,
       aspectRatio: values.aspectRatio,
+      framingMode: values.framingMode,
     };
 
     createJob.mutate(input, {
@@ -316,6 +337,54 @@ export function PreProcessingForm() {
                 </RadioGroup>
               )}
             />
+          </FieldSet>
+
+          {/* Framing */}
+          <FieldSet>
+            <FieldLegend className="mb-0 text-xs font-semibold">
+              Framing
+            </FieldLegend>
+            <Controller
+              control={control}
+              name="framingMode"
+              render={({ field }) => (
+                <RadioGroup
+                  name="framing-mode"
+                  value={field.value}
+                  onValueChange={(val) => {
+                    if (val) field.onChange(val);
+                  }}
+                  aria-describedby="framing-mode-description"
+                  className="grid grid-cols-2 gap-2 sm:gap-3"
+                >
+                  {framingModeOptions.map((option) => (
+                    <label
+                      key={option.value}
+                      htmlFor={`framing-mode-${option.value}`}
+                      className="group flex h-full cursor-pointer flex-col gap-2 rounded-lg border border-border bg-input/20 p-1.5 transition-colors hover:border-muted-foreground/40 hover:bg-input/30 has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:shadow-[0_0_18px_-6px_var(--primary)] has-data-checked:ring-2 has-data-checked:ring-primary/20 sm:p-2"
+                    >
+                      <FramingModePreview mode={option.value} />
+                      <span className="flex items-center gap-2 text-xs font-medium">
+                        <RadioGroupItem
+                          id={`framing-mode-${option.value}`}
+                          value={option.value}
+                        />
+                        {option.label}
+                      </span>
+                      <span className="text-[11px] leading-snug text-muted-foreground">
+                        {option.description}
+                      </span>
+                    </label>
+                  ))}
+                </RadioGroup>
+              )}
+            />
+            <FieldDescription
+              id="framing-mode-description"
+              className="text-[11px]"
+            >
+              Mode smart tidak mengubah durasi maupun audio klip.
+            </FieldDescription>
           </FieldSet>
 
           {createJob.isError && (

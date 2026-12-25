@@ -5,6 +5,7 @@ export type JobStage = "prepare" | "transcribe" | "analyze" | "render" | "done";
 export type DurationPreset = "short" | "medium" | "long";
 export type SpokenLanguage = "auto" | "id" | "en";
 export type AspectRatio = "16:9" | "9:16" | "1:1";
+export type FramingMode = "pad" | "smart";
 
 export interface JobClip {
   id: string;
@@ -31,6 +32,7 @@ export interface JobSummary {
   durationSeconds: number | null;
   language: string | null;
   aspectRatio: string | null;
+  framingMode: FramingMode;
   errorMessage: string | null;
   createdAt: string;
   updatedAt: string;
@@ -75,6 +77,7 @@ export interface CreateJobInput {
   durationPreset: DurationPreset;
   language: SpokenLanguage;
   aspectRatio: AspectRatio;
+  framingMode: FramingMode;
 }
 
 export interface DeleteJobResult {

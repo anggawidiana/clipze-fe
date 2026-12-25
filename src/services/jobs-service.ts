@@ -39,6 +39,7 @@ function buildJobRequest(input: CreateJobInput): {
     durationSeconds: DURATION_SECONDS[input.durationPreset],
     language: input.language,
     aspectRatio: input.aspectRatio,
+    framingMode: input.framingMode,
   };
 
   if (input.sourceType === "file") {
@@ -51,6 +52,7 @@ function buildJobRequest(input: CreateJobInput): {
     formData.append("durationSeconds", String(options.durationSeconds));
     formData.append("language", options.language);
     formData.append("aspectRatio", options.aspectRatio);
+    formData.append("framingMode", options.framingMode);
 
     return { payload: formData };
   }
