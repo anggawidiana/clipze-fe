@@ -15,7 +15,7 @@ This repository contains the Clipze frontend. Read this file before making chang
 - Form management and validation: React Hook Form with Zod (planned in architecture). Do not assume `react-hook-form` or `zod` are already installed in `package.json`; inspect the repository before using them.
 - Testing setup: Vitest and React Testing Library (planned in architecture). Do not assume they are already configured or installed; inspect the repository before using them.
 - External communication: Communicate with the NestJS backend exclusively via REST API (`VITE_API_BASE_URL`).
-- Do not introduce user accounts/authentication, project search/filtering, subtitles, video editing controls, client-side video processing, or direct calls to the Python Worker into the MVP unless the PRD is explicitly revised.
+- Do not introduce user accounts/authentication, project search/filtering, subtitles, manual video editing controls, client-side video processing, or direct calls to the Python Worker into the MVP unless the PRD is explicitly revised.
 
 ## Repository structure and boundaries
 
@@ -67,8 +67,9 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
     - Duration preset: Short (15–30s), Medium (30–60s) [default], Long (60–90s).
     - Language: Auto [default], Indonesian (`id`), English (`en`).
     - Aspect ratio: `16:9`, `9:16`, `1:1`.
+    - Framing mode: `smart` (Smart reframe otomatis) [default], `pad` (Latar hitam).
   - Must not provide a user-configurable clip count input.
-  - Subtitles and video-editing controls are outside the MVP scope.
+  - Subtitles and manual video-editing controls (manual crop, zoom, or focus point) are outside the MVP scope. The approved automatic framing mode option (`smart`/`pad`) is part of Pre-processing; it is not a manual editing control.
 - My Projects feature:
   - Displays all Jobs returned from `GET /api/jobs`, sorted by creation time (newest first).
   - Displays all statuses: `queued`, `running`, `done`, `error`.
