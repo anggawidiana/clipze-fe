@@ -3,6 +3,12 @@ import { isApiErrorStatus } from "@/lib/api-error";
 import { jobKeys } from "@/hooks/use-jobs-query";
 import { jobsService } from "@/services/jobs-service";
 
+const POLL_INTERVAL_MS = 2000;
+
+function isTerminalPollingError(error: unknown): boolean {
+  return isApiErrorStatus(error, 404);
+}
+
 export function useJobProgress(jobId: string | null) {
   return useQuery({
     queryKey: jobKeys.detail(jobId ?? ""),
@@ -15,22 +21,24 @@ export function useJobProgress(jobId: string | null) {
     enabled: Boolean(jobId),
     staleTime: 0,
     retry: (failureCount, error) => {
-      if (isApiErrorStatus(error, 404)) {
+      if (isTerminalPollingError(error)) {
         return false;
       }
       return failureCount < 2;
     },
     refetchInterval: (query) => {
-      if (query.state.status === "error") {
+      if (isTerminalPollingError(query.state.error)) {
         return false;
       }
 
       const job = query.state.data;
       if (!job) {
-        return 2000;
+        return POLL_INTERVAL_MS;
       }
 
-      return job.status === "queued" || job.status === "running" ? 2000 : false;
+      return job.status === "queued" || job.status === "running"
+        ? POLL_INTERVAL_MS
+        : false;
     },
   });
 }
