@@ -163,14 +163,15 @@ Pre-processing collects the processing options:
 | Language | Auto, Indonesian (`id`), English (`en`) | Auto | `language` |
 | Aspect ratio | `16:9`, `9:16`, `1:1` | `16:9` in the current UI | `aspectRatio` |
 | Framing mode | `smart` (Smart reframe otomatis), `pad` (Latar hitam) | `smart` | `framingMode` |
+| Clip template | `none` (Tanpa template), `title_card` (Title card putih) | `none` | `clipTemplate` |
 
-Submitting Pre-processing creates the Job through `POST /api/jobs`, then navigates to `/processing#<job-id>`. The request sends `durationSeconds`, `language`, `aspectRatio`, and `framingMode`. A local file is sent as `multipart/form-data` using the `file` field; a public video is sent as `sourceUrl`. The frontend does not send a Job title because the backend derives it from the processing result.
+Submitting Pre-processing creates the Job through `POST /api/jobs`, then navigates to `/processing#<job-id>`. The request sends `durationSeconds`, `language`, `aspectRatio`, `framingMode`, and `clipTemplate`. A local file is sent as `multipart/form-data` using the `file` field; a public video is sent as `sourceUrl`. The frontend does not send a Job title because the backend derives it from the processing result.
 
 Pre-processing is a frontend-only step. It does not introduce a backend stage or endpoint, and it must not call the Python Worker. The video source selected on Home is carried over in frontend state until the Job is submitted; it must not be uploaded before submission.
 
 Use React Hook Form for form state and Zod for validation. Validation feedback should be clear and written in Indonesian.
 
-The frontend must not add a user-configurable clip count, manual crop/zoom/focus controls, or a text/video editor. Subtitles and manual video-editing controls are outside the MVP scope; the approved automatic framing mode option (`smart`/`pad`) is part of Pre-processing and is not considered a manual editing control.
+The frontend must not add a user-configurable clip count, manual crop/zoom/focus controls, or a text/video editor. Subtitles and manual video-editing controls are outside the MVP scope; the approved automatic options for framing mode (`smart`/`pad`) and clip template (`none`/`title_card`, fixed top banner with an AI hook and no position/color/font or manual text controls) are part of Pre-processing and are not considered manual editing controls. Template selection is only available when creating a Job; do not add a template picker or re-render action to Project Detail.
 
 ### 3.3 Projects
 
@@ -266,11 +267,11 @@ The API contract relevant to the frontend is:
 | `GET` | `/api/jobs/{id}/thumbnail` | Retrieve the Job thumbnail |
 | `DELETE` | `/api/jobs/{id}` | Permanently delete a Job with its clips and files |
 
-Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), `aspectRatio` (`16:9`, `9:16`, or `1:1`), and `framingMode` (`pad` or `smart`; frontend always sends `smart` or `pad`, backend defaults to `pad` when omitted).
+Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), `aspectRatio` (`16:9`, `9:16`, or `1:1`), `framingMode` (`pad` or `smart`; frontend always sends `smart` or `pad`, backend defaults to `pad` when omitted), and `clipTemplate` (`none` or `title_card`; frontend always sends a value, backend defaults to `none` when omitted).
 
 Successful responses use the envelope `{ success: true, data, meta }`. Error responses use `{ success: false, error: { code, message } }`; the frontend shows `error.message` in Indonesian when present. `GET /api/jobs` returns pagination metadata in `meta` (`page`, `limit`, `total`, `totalPages`).
 
-The Job detail response includes `status`, `stage`, `progress`, `framingMode`, `engine`, and `clips` (Job list summaries also include `framingMode`). Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, and `downloadUrl`. The frontend displays status and progress, but does not display internal `stage` or `engine` values.
+The Job detail response includes `status`, `stage`, `progress`, `framingMode`, `clipTemplate`, `engine`, and `clips` (Job list summaries also include `framingMode` and `clipTemplate`). Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, and `downloadUrl`; the `title_card` hook title is burned into the video only and is not part of the API response. The frontend displays status and progress, but does not display internal `stage` or `engine` values.
 
 The frontend should handle relevant API outcomes, including validation errors, upload-size errors, unknown Job IDs, and errors returned during processing. User-facing validation and processing errors should be presented in Indonesian.
 
@@ -393,7 +394,7 @@ Any future addition should be reflected in this document and aligned with the ba
 | API | Application Programming Interface |
 | SPA | Single-Page Application |
 | Job | A backend processing task created from a video input |
-| Pre-processing | Frontend page that collects duration, language, aspect-ratio, and framing-mode options before a Job is submitted |
+| Pre-processing | Frontend page that collects duration, language, aspect-ratio, framing-mode, and clip-template options before a Job is submitted |
 | Processing | Frontend page showing the progress of a Job |
 | Results | Generated clips and their metadata for a completed Job |
 | REST | Representational State Transfer |

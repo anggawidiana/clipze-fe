@@ -68,8 +68,9 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
     - Language: Auto [default], Indonesian (`id`), English (`en`).
     - Aspect ratio: `16:9`, `9:16`, `1:1`.
     - Framing mode: `smart` (Smart reframe otomatis) [default], `pad` (Latar hitam).
+    - Clip template: `none` (Tanpa template) [default], `title_card` (Title card putih) — automatic AI hook banner at the top; no position, color, font, or manual text controls.
   - Must not provide a user-configurable clip count input.
-  - Subtitles and manual video-editing controls (manual crop, zoom, or focus point) are outside the MVP scope. The approved automatic framing mode option (`smart`/`pad`) is part of Pre-processing; it is not a manual editing control.
+  - Subtitles and manual video-editing controls (manual crop, zoom, focus point, or text hacking) are outside the MVP scope. The approved automatic options (`smart`/`pad` framing and `none`/`title_card` clip template) are part of Pre-processing; they are not manual editing controls. Template selection is only available when creating a Job; do not add a template picker or re-render action to Project Detail.
 - My Projects feature:
   - Displays all Jobs returned from `GET /api/jobs`, sorted by creation time (newest first).
   - Displays all statuses: `queued`, `running`, `done`, `error`.
@@ -96,6 +97,7 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
 - Backend REST API integration:
   - Base URL configured through `VITE_API_BASE_URL`.
   - Endpoints: `POST /api/jobs`, `GET /api/jobs` (paginated), `GET /api/jobs/{id}`, `DELETE /api/jobs/{id}`, `GET /api/jobs/{id}/clips/{clipId}/stream`, `GET /api/jobs/{id}/clips/{clipId}/download`, `GET /api/jobs/{id}/download`, `GET /api/jobs/{id}/thumbnail`.
+  - Job responses (detail and list) include `clipTemplate` (`none` or `title_card`); send the selected `clipTemplate` on `POST /api/jobs` for both multipart uploads and JSON/URL requests. The hook title generated for `title_card` is not part of the API response.
 
 ## Code style and implementation
 
