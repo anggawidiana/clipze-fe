@@ -6,6 +6,7 @@ export type DurationPreset = "short" | "medium" | "long";
 export type SpokenLanguage = "auto" | "id" | "en";
 export type AspectRatio = "16:9" | "9:16" | "1:1";
 export type FramingMode = "pad" | "smart";
+export type ClipTemplate = "none" | "title_card";
 
 export interface JobClip {
   id: string;
@@ -33,6 +34,7 @@ export interface JobSummary {
   language: string | null;
   aspectRatio: string | null;
   framingMode: FramingMode;
+  clipTemplate: ClipTemplate;
   errorMessage: string | null;
   createdAt: string;
   updatedAt: string;
@@ -78,6 +80,7 @@ export interface CreateJobInput {
   language: SpokenLanguage;
   aspectRatio: AspectRatio;
   framingMode: FramingMode;
+  clipTemplate: ClipTemplate;
 }
 
 export interface DeleteJobResult {

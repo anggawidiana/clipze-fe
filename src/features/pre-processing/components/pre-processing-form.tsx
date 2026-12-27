@@ -40,6 +40,7 @@ import {
   AspectRatioPreview,
   type AspectRatio,
 } from "@/features/pre-processing/components/aspect-ratio-preview";
+import { ClipTemplatePreview } from "@/features/pre-processing/components/clip-template-preview";
 import { FramingModePreview } from "@/features/pre-processing/components/framing-mode-preview";
 import { useCreateJob } from "@/features/pre-processing/hooks/use-create-job";
 import {
@@ -48,7 +49,7 @@ import {
 } from "@/features/pre-processing/schemas/create-job-schema";
 import { useProjectCreation } from "@/hooks/use-project-creation";
 import { getApiErrorMessage } from "@/lib/api-error";
-import type { CreateJobInput, FramingMode } from "@/types/job";
+import type { ClipTemplate, CreateJobInput, FramingMode } from "@/types/job";
 
 const languageItems = [
   { value: "auto", label: "Deteksi otomatis" },
@@ -89,6 +90,24 @@ const framingModeOptions: ReadonlyArray<{
   },
 ];
 
+const clipTemplateOptions: ReadonlyArray<{
+  value: ClipTemplate;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "none",
+    label: "Tanpa template",
+    description: "Klip tampil polos tanpa teks tambahan.",
+  },
+  {
+    value: "title_card",
+    label: "Title card putih",
+    description:
+      "Judul hook dari AI tampil di banner putih penuh di bagian atas video.",
+  },
+];
+
 export function PreProcessingForm() {
   const navigate = useNavigate();
   const { videoSource } = useProjectCreation();
@@ -101,6 +120,7 @@ export function PreProcessingForm() {
       durationPreset: "medium",
       aspectRatio: "9:16",
       framingMode: "smart",
+      clipTemplate: "none",
     },
   });
 
@@ -123,6 +143,7 @@ export function PreProcessingForm() {
       language: values.language,
       aspectRatio: values.aspectRatio,
       framingMode: values.framingMode,
+      clipTemplate: values.clipTemplate,
     };
 
     createJob.mutate(input, {
@@ -384,6 +405,54 @@ export function PreProcessingForm() {
               className="text-[11px]"
             >
               Mode smart tidak mengubah durasi maupun audio klip.
+            </FieldDescription>
+          </FieldSet>
+
+          {/* Clip template */}
+          <FieldSet>
+            <FieldLegend className="mb-0 text-xs font-semibold">
+              Clip template
+            </FieldLegend>
+            <Controller
+              control={control}
+              name="clipTemplate"
+              render={({ field }) => (
+                <RadioGroup
+                  name="clip-template"
+                  value={field.value}
+                  onValueChange={(val) => {
+                    if (val) field.onChange(val);
+                  }}
+                  aria-describedby="clip-template-description"
+                  className="grid grid-cols-2 gap-2 sm:gap-3"
+                >
+                  {clipTemplateOptions.map((option) => (
+                    <label
+                      key={option.value}
+                      htmlFor={`clip-template-${option.value}`}
+                      className="group flex h-full cursor-pointer flex-col gap-2 rounded-lg border border-border bg-input/20 p-1.5 transition-colors hover:border-muted-foreground/40 hover:bg-input/30 has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:shadow-[0_0_18px_-6px_var(--primary)] has-data-checked:ring-2 has-data-checked:ring-primary/20 sm:p-2"
+                    >
+                      <ClipTemplatePreview template={option.value} />
+                      <span className="flex items-center gap-2 text-xs font-medium">
+                        <RadioGroupItem
+                          id={`clip-template-${option.value}`}
+                          value={option.value}
+                        />
+                        {option.label}
+                      </span>
+                      <span className="text-[11px] leading-snug text-muted-foreground">
+                        {option.description}
+                      </span>
+                    </label>
+                  ))}
+                </RadioGroup>
+              )}
+            />
+            <FieldDescription
+              id="clip-template-description"
+              className="text-[11px]"
+            >
+              Template hanya dapat dipilih saat membuat klip baru.
             </FieldDescription>
           </FieldSet>
 

@@ -5,6 +5,7 @@ export const createJobSchema = z.object({
   durationPreset: z.enum(["short", "medium", "long"] as const),
   aspectRatio: z.enum(["16:9", "9:16", "1:1"] as const),
   framingMode: z.enum(["pad", "smart"] as const),
+  clipTemplate: z.enum(["none", "title_card"] as const),
 });
 
 export type CreateJobFormValues = z.infer<typeof createJobSchema>;

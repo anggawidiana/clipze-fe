@@ -40,6 +40,7 @@ function buildJobRequest(input: CreateJobInput): {
     language: input.language,
     aspectRatio: input.aspectRatio,
     framingMode: input.framingMode,
+    clipTemplate: input.clipTemplate,
   };
 
   if (input.sourceType === "file") {
@@ -53,6 +54,7 @@ function buildJobRequest(input: CreateJobInput): {
     formData.append("language", options.language);
     formData.append("aspectRatio", options.aspectRatio);
     formData.append("framingMode", options.framingMode);
+    formData.append("clipTemplate", options.clipTemplate);
 
     return { payload: formData };
   }
