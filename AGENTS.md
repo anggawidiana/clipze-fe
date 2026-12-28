@@ -88,7 +88,9 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
   - Automatically navigate to Project Detail / Results when status reaches `done`.
   - Stop polling on `error` and display an Indonesian error message with a retry option returning to initial input state.
 - Project Detail / Results feature:
-  - Displays generated clips with title, score out of 10, start/end timestamps in `mm:ss`, duration in seconds, reason/description, and playable video preview.
+  - Displays generated clips with title, score out of 10, start/end timestamps in `mm:ss`, duration in seconds, reason/description, caption posting and hashtags (read-only, when present), and playable video preview.
+  - Caption posting is read-only/copy-only (PRD v2.1, US-26): each clip with a non-empty `caption` and/or `hashtags` shows a read-only "Caption posting" block and a "Salin caption" button (feedback "Tersalin" for about 2 seconds) copying `caption` + blank line + hashtags joined with spaces (or whichever exists); the header has "Salin semua caption" (disabled when no clip has caption/hashtags) copying all copyable clips in display order separated by `\n\n---\n\n`. Never render a `textarea`, `input`, or `contentEditable` for caption/hashtags. Do not add caption fields to the Home form or Job options, manual caption editing, caption regeneration, per-platform variants, or auto-upload to social media. Old Jobs return `caption: null`/`hashtags: []` and show no caption block.
+  - If clipboard copying fails (for example the Clipboard API rejects outside a secure context), fall back to a temporary textarea + `document.execCommand("copy")`, show a short Indonesian failure message such as "Gagal menyalin. Salin manual.", and never crash. Caption/hashtags are displayed as plain React text (no HTML injection).
   - Score styling rule: score > 8 uses lime styling; score <= 8 uses white styling. Do not use yellow for score state colors.
   - Actions: individual clip download (`GET /api/jobs/{id}/clips/{clipId}/download`), download-all ZIP (`GET /api/jobs/{id}/download`), and a labeled delete-project action using the same confirmation dialog. After successful deletion, navigate to `/projects`.
   - If no clips meet the quality threshold (backend error), display the backend error message with a retry action.
@@ -98,6 +100,7 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
   - Base URL configured through `VITE_API_BASE_URL`.
   - Endpoints: `POST /api/jobs`, `GET /api/jobs` (paginated), `GET /api/jobs/{id}`, `DELETE /api/jobs/{id}`, `GET /api/jobs/{id}/clips/{clipId}/stream`, `GET /api/jobs/{id}/clips/{clipId}/download`, `GET /api/jobs/{id}/download`, `GET /api/jobs/{id}/thumbnail`.
   - Job responses (detail and list) include `clipTemplate` (`none` or `title_card`); send the selected `clipTemplate` on `POST /api/jobs` for both multipart uploads and JSON/URL requests. The hook title generated for `title_card` is not part of the API response.
+  - Clip objects in `GET /api/jobs/{id}` (and clip endpoints if used) include `caption` (`string | null`) and `hashtags` (`string[]`); treat missing fields from older responses defensively as `null`/`[]`. `GET /api/jobs/{id}/download` returns a ZIP that also contains `captions.txt`; the frontend only triggers the download and does not read the archive.
 
 ## Code style and implementation
 
@@ -132,6 +135,7 @@ Do not change these without a human deciding first:
 - Communication boundaries: never communicate directly with the Python Worker or access local backend files.
 - Introducing user accounts, authentication guards, or project search/filter features into the MVP.
 - Introducing client-side video editing, subtitle generation, or client-side video encoding.
+- Turning caption posting into an editor or form feature (manual caption editing, per-platform caption variants, caption regeneration) or adding auto-upload to social media. Caption posting stays read-only/copy-only in the MVP.
 - Adding unapproved state management libraries (Redux, Zustand) or styling libraries.
 - Dependency additions and package-manager changes.
 - Files in `node_modules/`, `dist/`, or `.vite/`.

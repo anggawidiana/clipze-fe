@@ -224,7 +224,15 @@ For each generated clip, display:
 - Start and end timestamps in `mm:ss`.
 - Duration in seconds.
 - Reason/description.
+- Post caption and hashtags, read-only (see below).
 - Playable video preview.
+
+Caption posting and hashtags (PRD v2.1, US-26):
+
+- `clips[]` items from the backend include `caption` (`string | null`) and `hashtags` (`string[]`). Caption text is Bahasa Indonesia and, for URL Jobs, already ends with `\n\nSumber: <sourceUrl>`; the frontend displays and copies it as-is. Missing fields from responses are treated defensively as `null`/`[]`.
+- A clip with a caption and/or hashtags shows a read-only "Caption posting" block on its card: the caption as plain text (`whitespace-pre-line break-words`) and the hashtags joined with spaces on a separate line. No `textarea`, `input`, or `contentEditable` is rendered.
+- Each such card has a "Salin caption" button that copies `caption` + blank line + hashtags joined with spaces (or whichever part exists) and shows "Tersalin" for about 2 seconds. The Project Detail header has a "Salin semua caption" button that copies all copyable clips in display order separated by `\n\n---\n\n`; it is disabled when no clip has a caption/hashtag. Clipboard failures show a short Indonesian message and never crash the UI.
+- Old Jobs without caption/hashtags show no caption block and leave "Salin semua caption" disabled. There is no caption editor, regenerate action, per-platform caption variant, new form field, or Job option, and no backfill.
 
 Score styling:
 
@@ -263,7 +271,7 @@ The API contract relevant to the frontend is:
 | `GET` | `/api/jobs/{id}` | Retrieve Job status, progress, and clip data |
 | `GET` | `/api/jobs/{id}/clips/{clipId}/stream` | Stream a generated clip; supports `Range` requests |
 | `GET` | `/api/jobs/{id}/clips/{clipId}/download` | Download an individual clip |
-| `GET` | `/api/jobs/{id}/download` | Download all clips as a ZIP |
+| `GET` | `/api/jobs/{id}/download` | Download all clips as a ZIP (mp4 files plus `captions.txt`) |
 | `GET` | `/api/jobs/{id}/thumbnail` | Retrieve the Job thumbnail |
 | `DELETE` | `/api/jobs/{id}` | Permanently delete a Job with its clips and files |
 
@@ -271,7 +279,7 @@ Job creation accepts either a multipart file using the `file` field or a public 
 
 Successful responses use the envelope `{ success: true, data, meta }`. Error responses use `{ success: false, error: { code, message } }`; the frontend shows `error.message` in Indonesian when present. `GET /api/jobs` returns pagination metadata in `meta` (`page`, `limit`, `total`, `totalPages`).
 
-The Job detail response includes `status`, `stage`, `progress`, `framingMode`, `clipTemplate`, `engine`, and `clips` (Job list summaries also include `framingMode` and `clipTemplate`). Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, and `downloadUrl`; the `title_card` hook title is burned into the video only and is not part of the API response. The frontend displays status and progress, but does not display internal `stage` or `engine` values.
+The Job detail response includes `status`, `stage`, `progress`, `framingMode`, `clipTemplate`, `engine`, and `clips` (Job list summaries also include `framingMode` and `clipTemplate`). Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, `downloadUrl`, `caption` (`string | null`), and `hashtags` (`string[]`, 0–10 lowercase tags prefixed with `#`); the `title_card` hook title is burned into the video only and is not part of the API response. The frontend displays status and progress, but does not display internal `stage` or `engine` values. The frontend does not send or edit caption/hashtags; `POST /api/jobs` has no caption-related fields. The ZIP download response body includes `captions.txt` alongside the mp4 files, but the frontend only triggers the download and does not parse the archive.
 
 The frontend should handle relevant API outcomes, including validation errors, upload-size errors, unknown Job IDs, and errors returned during processing. User-facing validation and processing errors should be presented in Indonesian.
 
@@ -370,6 +378,7 @@ The following items are explicitly outside the agreed MVP scope or remain undeci
 - My Projects search and status filters.
 - Additional global state-management library.
 - Frontend analytics or tracking.
+- Manual caption/hashtag editing, per-platform caption variants, caption regeneration, and auto-upload to social media. Caption posting and hashtags are read-only/copy-only in the MVP.
 
 Any future addition should be reflected in this document and aligned with the backend API contract when it changes frontend/backend integration.
 
@@ -384,7 +393,7 @@ Any future addition should be reflected in this document and aligned with the ba
 | Framework | React 19 |
 | Build tool | Vite |
 | Language | TypeScript |
-| Last updated | 2026-12-18 |
+| Last updated | 2026-12-28 |
 | Team | Not specified |
 
 ## 11. Glossary / Acronyms
@@ -397,6 +406,7 @@ Any future addition should be reflected in this document and aligned with the ba
 | Pre-processing | Frontend page that collects duration, language, aspect-ratio, framing-mode, and clip-template options before a Job is submitted |
 | Processing | Frontend page showing the progress of a Job |
 | Results | Generated clips and their metadata for a completed Job |
+| Caption posting | Read-only Bahasa Indonesia post caption + hashtags returned per clip for copying when publishing; not burned into the video |
 | REST | Representational State Transfer |
 | UI | User Interface |
 | MVP | Minimum Viable Product |
