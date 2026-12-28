@@ -10,7 +10,9 @@ import {
   useDownloadAllClips,
   useDownloadClip,
 } from "@/features/project-detail/hooks/use-clip-downloads";
+import { getAllCaptionsText } from "@/features/project-detail/lib/format-caption";
 import { mapClipsToItems } from "@/features/project-detail/lib/map-clip";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useJobQuery } from "@/hooks/use-job-query";
 import { getApiErrorMessage, isApiErrorStatus } from "@/lib/api-error";
 import { getJobDisplayTitle } from "@/lib/job-display";
@@ -24,7 +26,13 @@ export default function ProjectDetailPage() {
 
   const downloadClip = useDownloadClip();
   const downloadAll = useDownloadAllClips();
+  const {
+    copy: copyToClipboard,
+    copied: isCopiedAllCaptions,
+  } = useCopyToClipboard();
   const [activeClipId, setActiveClipId] = useState<string | null>(null);
+  const clips = job ? mapClipsToItems(job) : [];
+  const allCaptionsText = getAllCaptionsText(clips);
 
   const handleClipPlaybackStart = useCallback((clipId: string) => {
     setActiveClipId(clipId);
@@ -69,7 +77,12 @@ export default function ProjectDetailPage() {
     });
   }
 
-  const clips = job ? mapClipsToItems(job) : [];
+  function handleCopyAllCaptions() {
+    if (allCaptionsText) {
+      void copyToClipboard(allCaptionsText);
+    }
+  }
+
   const downloadError = downloadClip.error ?? downloadAll.error;
 
   if (!jobId) {
@@ -141,6 +154,9 @@ export default function ProjectDetailPage() {
           onBackToProjects={handleBackToProjects}
           onDownloadAll={handleDownloadAll}
           isDownloadingAll={downloadAll.isPending}
+          canCopyAllCaptions={allCaptionsText.length > 0}
+          isCopiedAllCaptions={isCopiedAllCaptions}
+          onCopyAllCaptions={handleCopyAllCaptions}
           deleteAction={
             job ? (
               <DeleteProjectButton

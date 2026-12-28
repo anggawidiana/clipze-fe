@@ -18,6 +18,8 @@ export interface JobClip {
   endSeconds: number;
   streamUrl: string;
   downloadUrl: string;
+  caption: string | null;
+  hashtags: string[];
   createdAt: string;
 }
 

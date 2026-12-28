@@ -11,6 +11,8 @@ export interface ClipItem {
   durationSeconds: number; // e.g. 36
   durationFormatted: string; // e.g. "36 detik"
   reason: string;
+  caption: string | null;
+  hashtags: string[];
   thumbnailUrl?: string;
   videoUrl?: string;
   downloadUrl?: string;

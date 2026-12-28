@@ -35,6 +35,8 @@ export function mapClipToItem(
     durationSeconds,
     durationFormatted: `${durationSeconds} detik`,
     reason: clip.reason?.trim() || "Tidak ada alasan kurasi yang tersedia.",
+    caption: clip.caption ?? null,
+    hashtags: clip.hashtags ?? [],
     thumbnailUrl: resolveApiUrl(job.thumbnailUrl),
     videoUrl: resolveApiUrl(clip.streamUrl),
     downloadUrl: resolveApiUrl(clip.downloadUrl),

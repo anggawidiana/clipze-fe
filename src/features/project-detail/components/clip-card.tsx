@@ -1,19 +1,26 @@
 import type { CSSProperties } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Copy01Icon,
   Download01Icon,
   Maximize02Icon,
   Minimize02Icon,
   PlayIcon,
   PauseIcon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { formatClock } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useClipPlayer } from "../hooks/use-clip-player";
+import {
+  getClipCopyText,
+  hasCopyableCaption,
+} from "../lib/format-caption";
 import type { ClipAspectRatio, ClipItem } from "../types";
 
 const PREVIEW_FRAME_CLASS: Record<ClipAspectRatio, string> = {
@@ -44,6 +51,12 @@ export function ClipCard({
   // Score styling rule from ARCHITECTURE.md & AGENTS.md:
   // score > 8 uses lime styling; score <= 8 uses white styling.
   const isHighScoring = clip.score > 8;
+  const hasCaption = hasCopyableCaption(clip);
+  const { copy, copied, error: copyError } = useCopyToClipboard();
+
+  function handleCopyCaption() {
+    void copy(getClipCopyText(clip));
+  }
 
   const {
     containerRef,
@@ -283,6 +296,54 @@ export function ClipCard({
                 {clip.reason}
               </p>
             </div>
+
+            {/* Read-only post caption & hashtags */}
+            {hasCaption && (
+              <>
+                <Separator className="my-1" />
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      Caption posting
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleCopyCaption}
+                      aria-label={
+                        copied
+                          ? `Caption ${clip.title} tersalin`
+                          : `Salin caption ${clip.title}`
+                      }
+                      className="h-7 gap-1.5 rounded-full px-3 text-xs font-medium"
+                    >
+                      <HugeiconsIcon
+                        icon={copied ? Tick02Icon : Copy01Icon}
+                        strokeWidth={2}
+                        className="size-3.5"
+                      />
+                      <span>{copied ? "Tersalin" : "Salin caption"}</span>
+                    </Button>
+                  </div>
+                  {clip.caption && (
+                    <p className="text-sm leading-relaxed whitespace-pre-line break-words text-foreground/90">
+                      {clip.caption}
+                    </p>
+                  )}
+                  {clip.hashtags.length > 0 && (
+                    <p className="text-xs leading-relaxed break-words text-muted-foreground sm:text-sm">
+                      {clip.hashtags.join(" ")}
+                    </p>
+                  )}
+                  {copyError && (
+                    <p role="alert" className="text-xs text-destructive">
+                      Gagal menyalin. Salin manual.
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Action Row */}
