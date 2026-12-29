@@ -23,6 +23,21 @@ export interface JobClip {
   createdAt: string;
 }
 
+export interface JobCampaign {
+  id: string | null;
+  name: string;
+  minDurationSeconds: number;
+  maxDurationSeconds: number;
+  requiredHashtags: string[];
+  captionMode: "ai" | "template";
+  ctaText: string | null;
+  ctaTiming: "end" | "full";
+  hasLogo: boolean;
+  hasPoster: boolean;
+  hookMaxPercent: number | null;
+  postingChecklist: string[];
+}
+
 export interface JobSummary {
   id: string;
   inputType: JobInputType;
@@ -37,6 +52,8 @@ export interface JobSummary {
   aspectRatio: string | null;
   framingMode: FramingMode;
   clipTemplate: ClipTemplate;
+  campaignId: string | null;
+  campaignName: string | null;
   errorMessage: string | null;
   createdAt: string;
   updatedAt: string;
@@ -47,6 +64,7 @@ export interface JobDetail extends Omit<JobSummary, "clipCount"> {
   engine: string | null;
   startedAt: string | null;
   finishedAt: string | null;
+  campaign: JobCampaign | null;
   clips: JobClip[];
 }
 
@@ -83,6 +101,7 @@ export interface CreateJobInput {
   aspectRatio: AspectRatio;
   framingMode: FramingMode;
   clipTemplate: ClipTemplate;
+  campaignId?: string | null;
 }
 
 export interface DeleteJobResult {

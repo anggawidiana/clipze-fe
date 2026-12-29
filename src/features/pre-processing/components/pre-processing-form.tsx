@@ -1,11 +1,12 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AlertCircleIcon,
   ArrowLeft02Icon,
+  Megaphone01Icon,
   SparklesIcon,
   FileVideoIcon,
   Link01Icon,
@@ -47,6 +48,11 @@ import {
   createJobSchema,
   type CreateJobFormValues,
 } from "@/features/pre-processing/schemas/create-job-schema";
+import {
+  formatCampaignDuration,
+  getCampaignFeatureLabels,
+} from "@/features/campaigns/lib/format";
+import { useCampaignsQuery } from "@/hooks/use-campaigns-query";
 import { useProjectCreation } from "@/hooks/use-project-creation";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { ClipTemplate, CreateJobInput, FramingMode } from "@/types/job";
@@ -112,10 +118,18 @@ export function PreProcessingForm() {
   const navigate = useNavigate();
   const { videoSource } = useProjectCreation();
   const createJob = useCreateJob();
+  const {
+    data: campaigns = [],
+    isLoading: isCampaignsLoading,
+    isError: isCampaignsError,
+    error: campaignsError,
+    refetch: refetchCampaigns,
+  } = useCampaignsQuery();
 
-  const { control, handleSubmit } = useForm<CreateJobFormValues>({
+  const { control, handleSubmit, watch, setValue } = useForm<CreateJobFormValues>({
     resolver: zodResolver(createJobSchema),
     defaultValues: {
+      campaignId: null,
       language: "auto",
       durationPreset: "medium",
       aspectRatio: "9:16",
@@ -124,11 +138,55 @@ export function PreProcessingForm() {
     },
   });
 
+  const campaignId = watch("campaignId");
+  const clipTemplate = watch("clipTemplate");
+  const selectedCampaign = campaignId
+    ? campaigns.find((campaign) => campaign.id === campaignId) ?? null
+    : null;
+  const campaignItems = [
+    { value: "none", label: "Tanpa campaign (pengaturan manual)" },
+    ...campaigns.map((campaign) => ({
+      value: campaign.id,
+      label: `${campaign.name} (${formatCampaignDuration(
+        campaign.minDurationSeconds,
+        campaign.maxDurationSeconds,
+      )})`,
+    })),
+  ];
+  const selectedCampaignFeatureLabels = selectedCampaign
+    ? getCampaignFeatureLabels({
+        hasLogo: Boolean(selectedCampaign.logoUrl),
+        hasPoster: Boolean(selectedCampaign.posterUrl),
+        hasCta: Boolean(selectedCampaign.ctaText),
+        ctaTiming: selectedCampaign.ctaTiming,
+        captionMode: selectedCampaign.captionMode,
+        hookMaxPercent: selectedCampaign.hookMaxPercent,
+        checklistCount: selectedCampaign.postingChecklist.length,
+      })
+    : [];
+
   useEffect(() => {
     if (!videoSource) {
       navigate("/", { replace: true });
     }
   }, [navigate, videoSource]);
+
+  useEffect(() => {
+    if (
+      campaignId &&
+      !isCampaignsLoading &&
+      !isCampaignsError &&
+      !selectedCampaign
+    ) {
+      setValue("campaignId", null);
+    }
+  }, [
+    campaignId,
+    isCampaignsLoading,
+    isCampaignsError,
+    selectedCampaign,
+    setValue,
+  ]);
 
   function onSubmit(values: CreateJobFormValues) {
     if (!videoSource) {
@@ -144,10 +202,16 @@ export function PreProcessingForm() {
       aspectRatio: values.aspectRatio,
       framingMode: values.framingMode,
       clipTemplate: values.clipTemplate,
+      campaignId: values.campaignId,
     };
 
     createJob.mutate(input, {
       onSuccess: (job) => navigate(`/processing#${job.id}`),
+      onError: () => {
+        if (input.campaignId) {
+          void refetchCampaigns();
+        }
+      },
     });
   }
 
@@ -230,6 +294,181 @@ export function PreProcessingForm() {
             </div>
           </div>
 
+          {/* Campaign (opsional) */}
+          <Field className="gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <FieldLabel
+                htmlFor="campaign"
+                className="text-xs font-semibold"
+              >
+                Campaign (opsional)
+              </FieldLabel>
+              <Link
+                to="/campaigns"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-input/40 hover:text-foreground"
+              >
+                <HugeiconsIcon
+                  icon={Megaphone01Icon}
+                  strokeWidth={2}
+                  className="size-3.5"
+                />
+                <span>Kelola Campaign</span>
+              </Link>
+            </div>
+            <Controller
+              control={control}
+              name="campaignId"
+              render={({ field }) => (
+                <Select
+                  items={campaignItems}
+                  value={field.value ?? "none"}
+                  onValueChange={(val) => {
+                    if (val) {
+                      field.onChange(val === "none" ? null : val);
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    id="campaign"
+                    aria-describedby="campaign-description"
+                    className="w-full!"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="none">
+                        Tanpa campaign (pengaturan manual)
+                      </SelectItem>
+                      {campaigns.map((campaign) => (
+                        <SelectItem key={campaign.id} value={campaign.id}>
+                          {campaign.name} (
+                          {formatCampaignDuration(
+                            campaign.minDurationSeconds,
+                            campaign.maxDurationSeconds,
+                          )}
+                          )
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FieldDescription
+              id="campaign-description"
+              className="text-[11px]"
+            >
+              Pilih campaign untuk memakai brief, durasi, hashtag, dan branding
+              otomatis. Tanpa campaign, klip memakai pengaturan manual di
+              bawah.
+            </FieldDescription>
+
+            {isCampaignsLoading && (
+              <p className="text-[11px] text-muted-foreground">
+                Memuat campaign...
+              </p>
+            )}
+
+            {isCampaignsError && (
+              <div
+                role="alert"
+                className="flex items-start justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-2.5 text-[11px] text-destructive"
+              >
+                <div className="flex items-start gap-2">
+                  <HugeiconsIcon
+                    icon={AlertCircleIcon}
+                    strokeWidth={2}
+                    className="mt-0.5 size-3.5 shrink-0"
+                  />
+                  <span>
+                    Daftar campaign gagal dimuat.{" "}
+                    {getApiErrorMessage(campaignsError)} Form tetap bisa
+                    dikirim tanpa campaign.
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void refetchCampaigns()}
+                  className="h-6 shrink-0 rounded-full px-2 text-[11px]"
+                >
+                  Coba lagi
+                </Button>
+              </div>
+            )}
+
+            {!isCampaignsLoading &&
+              !isCampaignsError &&
+              campaigns.length === 0 && (
+                <p className="text-[11px] text-muted-foreground">
+                  Belum ada campaign.{" "}
+                  <Link
+                    to="/campaigns/new"
+                    className="font-medium text-foreground underline underline-offset-2"
+                  >
+                    Buat campaign
+                  </Link>
+                </p>
+              )}
+
+            {selectedCampaign && (
+              <div className="flex flex-col gap-2.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                <div className="flex items-center gap-2">
+                  <HugeiconsIcon
+                    icon={Megaphone01Icon}
+                    strokeWidth={2}
+                    className="size-4 shrink-0 text-primary"
+                  />
+                  <p className="min-w-0 truncate text-xs font-semibold">
+                    {selectedCampaign.name}
+                  </p>
+                </div>
+                <p className="text-xs font-medium">
+                  Durasi klip:{" "}
+                  {formatCampaignDuration(
+                    selectedCampaign.minDurationSeconds,
+                    selectedCampaign.maxDurationSeconds,
+                  )}{" "}
+                  (wajib)
+                </p>
+                {selectedCampaign.captionMode === "template" && (
+                  <p className="text-[11px] text-muted-foreground">
+                    Caption memakai template campaign.
+                  </p>
+                )}
+                {selectedCampaign.requiredHashtags.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-muted-foreground">
+                      Hashtag wajib:
+                    </span>
+                    {selectedCampaign.requiredHashtags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 text-[11px]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {selectedCampaignFeatureLabels.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedCampaignFeatureLabels.map((label) => (
+                      <span
+                        key={label}
+                        className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 text-[11px] text-muted-foreground"
+                      >
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </Field>
+
           <div className="grid gap-4 sm:grid-cols-2">
             {/* Spoken Language */}
             <Field className="gap-2">
@@ -244,6 +483,7 @@ export function PreProcessingForm() {
                 name="language"
                 render={({ field }) => (
                   <Select
+                    items={languageItems}
                     value={field.value}
                     onValueChange={(val) => {
                       if (val) field.onChange(val);
@@ -276,50 +516,68 @@ export function PreProcessingForm() {
               </FieldDescription>
             </Field>
 
-            {/* Duration Preset */}
-            <Field className="gap-2">
-              <FieldLabel
-                htmlFor="clip-duration"
-                className="text-xs font-semibold"
-              >
-                Clip duration
-              </FieldLabel>
-              <Controller
-                control={control}
-                name="durationPreset"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={(val) => {
-                      if (val) field.onChange(val);
-                    }}
-                  >
-                    <SelectTrigger
-                      id="clip-duration"
-                      aria-describedby="clip-duration-description"
-                      className="w-full!"
+            {/* Duration: preset for manual Jobs, campaign range when selected */}
+            {selectedCampaign ? (
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold">Clip duration</span>
+                <div className="flex min-h-9 items-center rounded-4xl border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
+                  Durasi mengikuti campaign:{" "}
+                  {formatCampaignDuration(
+                    selectedCampaign.minDurationSeconds,
+                    selectedCampaign.maxDurationSeconds,
+                  )}
+                  .
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Rentang durasi ketat; preset manual tidak dipakai.
+                </p>
+              </div>
+            ) : (
+              <Field className="gap-2">
+                <FieldLabel
+                  htmlFor="clip-duration"
+                  className="text-xs font-semibold"
+                >
+                  Clip duration
+                </FieldLabel>
+                <Controller
+                  control={control}
+                  name="durationPreset"
+                  render={({ field }) => (
+                    <Select
+                      items={durationItems}
+                      value={field.value}
+                      onValueChange={(val) => {
+                        if (val) field.onChange(val);
+                      }}
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {durationItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              <FieldDescription
-                id="clip-duration-description"
-                className="text-[11px]"
-              >
-                Rentang durasi untuk setiap klip hasil.
-              </FieldDescription>
-            </Field>
+                      <SelectTrigger
+                        id="clip-duration"
+                        aria-describedby="clip-duration-description"
+                        className="w-full!"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {durationItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldDescription
+                  id="clip-duration-description"
+                  className="text-[11px]"
+                >
+                  Rentang durasi untuk setiap klip hasil.
+                </FieldDescription>
+              </Field>
+            )}
           </div>
 
           {/* Aspect Ratio */}
@@ -454,6 +712,14 @@ export function PreProcessingForm() {
             >
               Template hanya dapat dipilih saat membuat klip baru.
             </FieldDescription>
+            {selectedCampaign &&
+              selectedCampaign.hookMaxPercent !== null &&
+              clipTemplate === "title_card" && (
+                <p className="text-[11px] leading-relaxed text-primary">
+                  Hook title card dibatasi {selectedCampaign.hookMaxPercent}%
+                  awal klip oleh campaign.
+                </p>
+              )}
           </FieldSet>
 
           {createJob.isError && (

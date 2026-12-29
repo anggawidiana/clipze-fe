@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { DeleteProjectButton } from "@/components/delete-project-button";
 import { Button } from "@/components/ui/button";
+import { CampaignSummaryCard } from "@/features/project-detail/components/campaign-summary-card";
 import { ClipCard } from "@/features/project-detail/components/clip-card";
 import { ProjectDetailHeader } from "@/features/project-detail/components/project-detail-header";
 import {
@@ -174,6 +175,8 @@ export default function ProjectDetailPage() {
             {getJobDisplayTitle(job)}
           </p>
         )}
+
+        {job?.campaign && <CampaignSummaryCard campaign={job.campaign} />}
 
         {downloadError && (
           <div

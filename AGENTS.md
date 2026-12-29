@@ -22,7 +22,7 @@ This repository contains the Clipze frontend. Read this file before making chang
 - `public/`: static assets served directly.
 - `src/app/`: application-level routing (`router.tsx`), providers (`providers.tsx`), and layouts (`layouts/main-layout.tsx`, `layouts/standalone-layout.tsx`).
 - `src/components/ui/`: shadcn/ui components.
-- `src/features/`: feature-specific folders (`home/`, `projects/`, `processing/`, `project-detail/`). Each feature encapsulates its own components, hooks, services, schemas, and pages.
+- `src/features/`: feature-specific folders (`home/`, `pre-processing/`, `projects/`, `processing/`, `project-detail/`, `campaigns/`). Each feature encapsulates its own components, hooks, services, schemas, and pages. Shared campaign query/mutation hooks live in `src/hooks/use-campaigns-*.ts`, campaign types in `src/types/campaign.ts`, and the campaign API client in `src/services/campaigns-service.ts`.
 - `src/hooks/`: shared custom hooks used across multiple features.
 - `src/lib/`: shared library configurations and utilities, including Axios client setup, TanStack Query client (`query-client.ts`), and helper utilities (`utils.ts`).
 - `src/services/`: API services shared across features, if genuinely needed.
@@ -57,14 +57,19 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
 - Routes and layouts follow `clipze-fe/ARCHITECTURE.md`:
   - `/` (Home): Main Layout (includes primary navigation sidebar).
   - `/projects` (My Projects): Main Layout (includes primary navigation sidebar).
+  - `/campaigns` (Campaigns list): Main Layout (sidebar "Campaigns" entry with `Megaphone01Icon`).
+  - `/campaigns/new` (Create Campaign): Main Layout.
+  - `/campaigns/:id/edit` (Edit Campaign): Main Layout.
   - `/processing#<job-id>` (Processing): Standalone Layout (no sidebar; provides "Back to Home" navigation action).
   - `/projects/:id` (Project Detail / Results): Standalone Layout (no sidebar; provides "Back to Projects" and "New Project" actions).
 - Route `/processing#<job-id>` uses the URL hash to retain the Job ID across page refreshes. On load or refresh, read the Job ID from the hash and resume tracking; do not submit a new upload simply because the page refreshed. Navigating away from Processing must not cancel the Job.
 - Home feature:
   - Supports video file input (file picker or drag-and-drop) and public video URL input.
   - Displays selected file name and file size in MB.
+  - Note: the option controls actually live in the Pre-processing feature (`src/features/pre-processing/`), which collects these before `POST /api/jobs`.
   - Processing options:
-    - Duration preset: Short (15–30s), Medium (30–60s) [default], Long (60–90s).
+    - Campaign (optional, PRD v2.2/US-27): "Tanpa campaign (pengaturan manual)" [default] or a campaign from `GET /api/campaigns`. When a campaign is selected, hide the duration preset, show the campaign's strict duration range, required hashtags, and active feature labels, explain the `title_card` hook limit when `hookMaxPercent` is set, send `campaignId` instead of `durationSeconds` on `POST /api/jobs`, and never add campaign-only fields to this form. A stale `campaignId` not present in the loaded campaign list is cleared to `null`; a failed campaign list load must not block a non-campaign Job; refetch campaigns when submission fails while a campaign is selected.
+    - Duration preset: Short (15–30s), Medium (30–60s) [default], Long (60–90s). Hidden and not sent when a campaign is selected.
     - Language: Auto [default], Indonesian (`id`), English (`en`).
     - Aspect ratio: `16:9`, `9:16`, `1:1`.
     - Framing mode: `smart` (Smart reframe otomatis) [default], `pad` (Latar hitam).
@@ -91,6 +96,7 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
   - Displays generated clips with title, score out of 10, start/end timestamps in `mm:ss`, duration in seconds, reason/description, caption posting and hashtags (read-only, when present), and playable video preview.
   - Caption posting is read-only/copy-only (PRD v2.1, US-26): each clip with a non-empty `caption` and/or `hashtags` shows a read-only "Caption posting" block and a "Salin caption" button (feedback "Tersalin" for about 2 seconds) copying `caption` + blank line + hashtags joined with spaces (or whichever exists); the header has "Salin semua caption" (disabled when no clip has caption/hashtags) copying all copyable clips in display order separated by `\n\n---\n\n`. Never render a `textarea`, `input`, or `contentEditable` for caption/hashtags. Do not add caption fields to the Home form or Job options, manual caption editing, caption regeneration, per-platform variants, or auto-upload to social media. Old Jobs return `caption: null`/`hashtags: []` and show no caption block.
   - If clipboard copying fails (for example the Clipboard API rejects outside a secure context), fall back to a temporary textarea + `document.execCommand("copy")`, show a short Indonesian failure message such as "Gagal menyalin. Salin manual.", and never crash. Caption/hashtags are displayed as plain React text (no HTML injection).
+  - Campaign summary card (PRD v2.2, US-27): when `job.campaign` is non-null, render `CampaignSummaryCard` below the Job title with a "Campaign" badge, name, a note when `campaign.id === null` (source campaign deleted), strict duration range, required hashtags, active feature labels, and the read-only posting checklist. The checklist is plain text with tick markers (no input/textarea/checkbox/`contentEditable`) and a "Salin checklist" button that copies items as `- item` lines joined by `\n` (feedback "Tersalin" ~2 seconds, fallback "Gagal menyalin. Salin manual."). Empty checklists hide the checklist block; non-campaign/legacy Jobs (`campaign: null`) render no card. The card has no overlay position/size/color/font controls and no auto-posting, auto-bio, or auto-tagging actions.
   - Score styling rule: score > 8 uses lime styling; score <= 8 uses white styling. Do not use yellow for score state colors.
   - Actions: individual clip download (`GET /api/jobs/{id}/clips/{clipId}/download`), download-all ZIP (`GET /api/jobs/{id}/download`), and a labeled delete-project action using the same confirmation dialog. After successful deletion, navigate to `/projects`.
   - If no clips meet the quality threshold (backend error), display the backend error message with a retry action.
@@ -98,9 +104,14 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
 - All user-facing error and validation messages must be presented in Indonesian.
 - Backend REST API integration:
   - Base URL configured through `VITE_API_BASE_URL`.
-  - Endpoints: `POST /api/jobs`, `GET /api/jobs` (paginated), `GET /api/jobs/{id}`, `DELETE /api/jobs/{id}`, `GET /api/jobs/{id}/clips/{clipId}/stream`, `GET /api/jobs/{id}/clips/{clipId}/download`, `GET /api/jobs/{id}/download`, `GET /api/jobs/{id}/thumbnail`.
-  - Job responses (detail and list) include `clipTemplate` (`none` or `title_card`); send the selected `clipTemplate` on `POST /api/jobs` for both multipart uploads and JSON/URL requests. The hook title generated for `title_card` is not part of the API response.
+  - Endpoints: `POST /api/jobs`, `GET /api/jobs` (paginated), `GET /api/jobs/{id}`, `DELETE /api/jobs/{id}`, `GET /api/jobs/{id}/clips/{clipId}/stream`, `GET /api/jobs/{id}/clips/{clipId}/download`, `GET /api/jobs/{id}/download`, `GET /api/jobs/{id}/thumbnail`, `GET /api/campaigns`, `POST /api/campaigns`, `GET /api/campaigns/{id}`, `PATCH /api/campaigns/{id}`, `DELETE /api/campaigns/{id}`, `GET /api/campaigns/{id}/logo`, `GET /api/campaigns/{id}/poster`.
+  - Job responses (detail and list) include `clipTemplate` (`none` or `title_card`), `campaignId`, and `campaignName` (nullable); detail adds `campaign` (`JobCampaign` or `null`). Send the selected `clipTemplate` on `POST /api/jobs` for both multipart uploads and JSON/URL requests. The hook title generated for `title_card` is not part of the API response.
+  - Campaign API types follow `src/types/campaign.ts` (`Campaign`, `CreateCampaignInput`, `UpdateCampaignInput`) and `src/types/job.ts` (`JobCampaign`). `campaignsService` uses `multipart/form-data`: arrays are JSON-encoded strings, nullable text fields are cleared with `""`, asset removal uses `removeLogo`/`removePoster`. Edit mode sends only changed fields/assets and skips the request entirely when nothing changed. Backend validation messages (Indonesian) are shown directly; an unmapped HTTP 415 falls back to "Format file tidak didukung.".
   - Clip objects in `GET /api/jobs/{id}` (and clip endpoints if used) include `caption` (`string | null`) and `hashtags` (`string[]`); treat missing fields from older responses defensively as `null`/`[]`. `GET /api/jobs/{id}/download` returns a ZIP that also contains `captions.txt`; the frontend only triggers the download and does not read the archive.
+- Campaigns feature (PRD v2.2, US-27):
+  - `/campaigns` lists campaigns with brief preview, strict duration range, required hashtags, feature labels, and logo/poster previews, plus create/edit/delete actions (delete uses a confirmation dialog explaining that existing Jobs keep their snapshot and assets).
+  - `/campaigns/new` and `/campaigns/:id/edit` use `campaign-form-schema.ts` (Zod + React Hook Form) mirroring backend limits and Indonesian messages: name 1–80, brief 1–4000, duration 5–180 with `min < max`, required hashtags max 10 valid tags (max 30 chars after `#`), caption mode `ai`/`template` (template required and ≤1000 chars in template mode; `{hook}` supported with preview), CTA ≤160, CTA timing `end`/`full`, optional `hookMaxPercent` 10–100, checklist one item per line (max 10 items × 200 chars), logo PNG/JPG/WebP ≤5 MB, poster PNG/JPG/WebP ≤10 MB. Existing assets can be replaced or removed. Never add overlay position/size/color/font controls or a video editor to this form.
+  - `404` on the edit page shows "Campaign tidak ditemukan"; delete `404` is treated as already deleted. All campaign variation is data-driven from these generic fields; never hardcode campaign-specific names or behavior.
 
 ## Code style and implementation
 
@@ -123,6 +134,7 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
 - Video previews stream from the backend stream endpoint (`/api/jobs/{id}/clips/{clipId}/stream`). Never attempt to construct direct local filesystem paths.
 - Download actions must use the dedicated backend download endpoints.
 - Do not store raw video blobs or large media files in client-side component state or local storage.
+- Campaign logo/poster previews use object URLs created and revoked by `useObjectUrlPreview` (React 19 StrictMode-safe) or the backend `/api/campaigns/{id}/logo|poster` URLs; never read backend filesystem paths. Campaign asset uploads are limited to PNG/JPG/WebP and sent with `logo`/`poster` form fields.
 
 ## Boundaries
 
@@ -136,6 +148,8 @@ Do not change these without a human deciding first:
 - Introducing user accounts, authentication guards, or project search/filter features into the MVP.
 - Introducing client-side video editing, subtitle generation, or client-side video encoding.
 - Turning caption posting into an editor or form feature (manual caption editing, per-platform caption variants, caption regeneration) or adding auto-upload to social media. Caption posting stays read-only/copy-only in the MVP.
+- Turning the campaign posting checklist into editable inputs/checkboxes or automation (auto-posting, auto-bio/link changes, auto-tagging/following). It stays read-only/copy-only on Project Detail.
+- Adding campaign overlay editor controls (position/size/color/font), campaign template placeholders other than `{hook}`, campaign-specific hardcoded UI/logic, re-render/backfill of old Jobs, or sending `durationSeconds` together with a selected `campaignId`.
 - Adding unapproved state management libraries (Redux, Zustand) or styling libraries.
 - Dependency additions and package-manager changes.
 - Files in `node_modules/`, `dist/`, or `.vite/`.

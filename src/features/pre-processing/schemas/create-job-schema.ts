@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const createJobSchema = z.object({
+  campaignId: z.string().nullable(),
   language: z.enum(["auto", "id", "en"] as const),
   durationPreset: z.enum(["short", "medium", "long"] as const),
   aspectRatio: z.enum(["16:9", "9:16", "1:1"] as const),

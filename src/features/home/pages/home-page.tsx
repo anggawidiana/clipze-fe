@@ -15,6 +15,7 @@ export default function HomePage() {
   const recentProjects: RecentProject[] = jobs.slice(0, 6).map((job) => ({
     id: job.id,
     title: getJobDisplayTitle(job),
+    campaignName: job.campaignName,
     clipCount: job.clipCount,
     createdAt: job.createdAt,
     status: job.status,

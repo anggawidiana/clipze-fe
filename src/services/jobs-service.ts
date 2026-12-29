@@ -35,13 +35,19 @@ async function fetchJobsPage(page: number): Promise<JobListPage> {
 function buildJobRequest(input: CreateJobInput): {
   payload: FormData | Record<string, string | number>;
 } {
-  const options = {
-    durationSeconds: DURATION_SECONDS[input.durationPreset],
+  const campaignId = input.campaignId?.trim() || null;
+  const options: Record<string, string | number> = {
     language: input.language,
     aspectRatio: input.aspectRatio,
     framingMode: input.framingMode,
     clipTemplate: input.clipTemplate,
   };
+
+  if (campaignId) {
+    options.campaignId = campaignId;
+  } else {
+    options.durationSeconds = DURATION_SECONDS[input.durationPreset];
+  }
 
   if (input.sourceType === "file") {
     if (!input.file) {
@@ -50,11 +56,9 @@ function buildJobRequest(input: CreateJobInput): {
 
     const formData = new FormData();
     formData.append("file", input.file);
-    formData.append("durationSeconds", String(options.durationSeconds));
-    formData.append("language", options.language);
-    formData.append("aspectRatio", options.aspectRatio);
-    formData.append("framingMode", options.framingMode);
-    formData.append("clipTemplate", options.clipTemplate);
+    for (const [key, value] of Object.entries(options)) {
+      formData.append(key, String(value));
+    }
 
     return { payload: formData };
   }
