@@ -50,14 +50,20 @@ clipze-fe/
 │   │   │   ├── services/
 │   │   │   └── pages/
 │   │   │
-│   │   └── project-detail/
+│   │   ├── project-detail/
+│   │   │   ├── components/
+│   │   │   ├── hooks/
+│   │   │   ├── services/
+│   │   │   ├── types/
+│   │   │   └── pages/
+│   │   │
+│   │   └── campaigns/
 │   │       ├── components/
-│   │       ├── hooks/
-│   │       ├── services/
-│   │       ├── types/
+│   │       ├── lib/
+│   │       ├── schemas/
 │   │       └── pages/
 │   │
-│   ├── hooks/                     # Shared custom hooks
+│   ├── hooks/                     # Shared custom hooks (including campaign query/mutation hooks)
 │   ├── lib/                       # Library setup and shared utilities
 │   │   ├── axios.ts
 │   │   ├── query-client.ts
@@ -104,8 +110,10 @@ flowchart LR
 
 Frontend responsibilities:
 
-- Collect video input and processing options (including framing mode) through the Home and Pre-processing steps.
+- Manage reusable Campaign Kit campaigns (`/campaigns`) including optional logo/poster uploads.
+- Collect video input and processing options (including framing mode and an optional campaign) through the Home and Pre-processing steps.
 - Submit upload or public video URL requests to the backend.
+- Display read-only campaign summaries and posting checklists on Project Detail.
 - Display project history and job status.
 - Poll job status while processing.
 - Display completed clip metadata and video previews.
@@ -127,12 +135,15 @@ The agreed route map is:
 | `/` | Home | Main Layout |
 | `/pre-processing` | Pre-processing | Standalone Layout |
 | `/projects` | My Projects | Main Layout |
+| `/campaigns` | Campaigns (list, create/edit/delete actions) | Main Layout |
+| `/campaigns/new` | Create Campaign form | Main Layout |
+| `/campaigns/:id/edit` | Edit Campaign form | Main Layout |
 | `/processing#<job-id>` | Processing | Standalone Layout |
 | `/projects/:id` | Project Detail / Results | Standalone Layout |
 
 Layout behavior:
 
-- Main Layout includes the primary sidebar and is used by Home and My Projects.
+- Main Layout includes the primary sidebar (links to Home, My Projects, and Campaigns) and is used by Home, My Projects, and the Campaign pages.
 - Standalone Layout has no sidebar and is used by Pre-processing, Processing, and Project Detail / Results.
 - Pre-processing provides a way to return to Home.
 - Processing provides a `Back to Home` navigation action.
@@ -159,13 +170,21 @@ Pre-processing collects the processing options:
 
 | Option | Supported values | Default | API field |
 |---|---|---|---|
-| Duration preset | Short (15–30s), Medium (30–60s), Long (60–90s) | Medium | `durationSeconds`: `15`, `30`, or `60` |
+| Campaign (optional) | "Tanpa campaign (pengaturan manual)" or a saved Campaign | Tanpa campaign | `campaignId` (omitted when none) |
+| Duration preset | Short (15–30s), Medium (30–60s), Long (60–90s) — hidden when a campaign is selected | Medium | `durationSeconds`: `15`, `30`, or `60` (not sent when a campaign is selected) |
 | Language | Auto, Indonesian (`id`), English (`en`) | Auto | `language` |
 | Aspect ratio | `16:9`, `9:16`, `1:1` | `16:9` in the current UI | `aspectRatio` |
 | Framing mode | `smart` (Smart reframe otomatis), `pad` (Latar hitam) | `smart` | `framingMode` |
 | Clip template | `none` (Tanpa template), `title_card` (Title card putih) | `none` | `clipTemplate` |
 
-Submitting Pre-processing creates the Job through `POST /api/jobs`, then navigates to `/processing#<job-id>`. The request sends `durationSeconds`, `language`, `aspectRatio`, `framingMode`, and `clipTemplate`. A local file is sent as `multipart/form-data` using the `file` field; a public video is sent as `sourceUrl`. The frontend does not send a Job title because the backend derives it from the processing result.
+Submitting Pre-processing creates the Job through `POST /api/jobs`, then navigates to `/processing#<job-id>`. Without a campaign the request sends `durationSeconds`, `language`, `aspectRatio`, `framingMode`, and `clipTemplate`. With a campaign selected the request sends `campaignId` instead of `durationSeconds`. A local file is sent as `multipart/form-data` using the `file` field; a public video is sent as `sourceUrl`. The frontend does not send a Job title because the backend derives it from the processing result.
+
+Campaign selection (PRD v2.2, US-27):
+
+- The campaign list is loaded through TanStack Query (`GET /api/campaigns`). A failed or pending campaign list never blocks submitting a non-campaign Job; the form shows a short retry notice instead.
+- Selecting a campaign hides the duration preset control and replaces it with the campaign's strict duration range (`minDurationSeconds`–`maxDurationSeconds`) plus its required hashtags and active feature labels (logo, poster, CTA, caption template, hook limit). If `title_card` is selected and the campaign has `hookMaxPercent`, the form explains that the banner is limited to that percentage of the clip.
+- A stale `campaignId` that is not present in the loaded campaign list is cleared back to "Tanpa campaign" automatically.
+- On submission failure while a campaign is selected, the campaign list is refetched so a deleted campaign can be cleared. No new form field is added for campaign-only options (hashtags, overlays, checklist); they are configured only in the Campaign form.
 
 Pre-processing is a frontend-only step. It does not introduce a backend stage or endpoint, and it must not call the Python Worker. The video source selected on Home is carried over in frontend state until the Job is submitted; it must not be uploaded before submission.
 
@@ -184,6 +203,7 @@ My Projects displays all Jobs available from the local backend, without user-bas
 - A completed Job opens Project Detail / Results.
 - A failed Job can be opened to view its error and retry.
 - Do not automatically remove Job history.
+- A Job created from a campaign shows a `Campaign: {name}` chip on its card (and on the Home recent-projects card); Jobs without a campaign show no chip and keep the v1.3.0 layout.
 - Each Job card provides a delete action (icon button in the card corner). Activating it opens a confirmation dialog with the project title that warns deletion is permanent and removes the source video, clips, and thumbnail. Confirming calls `DELETE /api/jobs/{id}` and the Job disappears from the list.
 - `queued`, `done`, and `error` Jobs can be deleted. While a Job is `running`, its delete action is disabled and shows a tooltip explaining that the Job is still being processed.
 - On successful deletion, invalidate the Job list query (`GET /api/jobs` also feeds the Home Recent Projects strip) and remove the deleted Job's detail query cache. A `404` from the delete endpoint is treated as already deleted.
@@ -234,6 +254,12 @@ Caption posting and hashtags (PRD v2.1, US-26):
 - Each such card has a "Salin caption" button that copies `caption` + blank line + hashtags joined with spaces (or whichever part exists) and shows "Tersalin" for about 2 seconds. The Project Detail header has a "Salin semua caption" button that copies all copyable clips in display order separated by `\n\n---\n\n`; it is disabled when no clip has a caption/hashtag. Clipboard failures show a short Indonesian message and never crash the UI.
 - Old Jobs without caption/hashtags show no caption block and leave "Salin semua caption" disabled. There is no caption editor, regenerate action, per-platform caption variant, new form field, or Job option, and no backfill.
 
+Campaign summary card (PRD v2.2, US-27):
+
+- When `job.campaign` is non-null, `CampaignSummaryCard` is rendered below the Job title. It shows a "Campaign" badge, the campaign name, a note when `campaign.id === null` ("Campaign asal sudah dihapus; pengaturan ini tersimpan di proyek."), the strict duration range, required hashtags, labels for active features (logo, poster, CTA + timing, caption template, hook limit), and the read-only posting checklist.
+- The checklist is rendered as a plain list (tick icon + text, `break-words`) with no input, textarea, checkbox, or `contentEditable`. When items exist, "Salin checklist" copies each item as `- item` per line joined by `\n` through `useCopyToClipboard`, with "Tersalin" feedback for about 2 seconds and the fallback message "Gagal menyalin. Salin manual." on failure. Empty checklists render no checklist section.
+- Legacy and non-campaign Jobs (`campaign: null`) render no campaign card. The card is display/copy-only: there are no overlay position/size/color/font controls and no auto-posting, auto-bio, or auto-tagging actions.
+
 Score styling:
 
 - Score greater than 8: lime styling.
@@ -243,6 +269,15 @@ Score styling:
 Provide actions to download an individual clip and download all clips as a ZIP. Individual clip endpoints use the Clip UUID from `clips[].id` (referred to as `clipId`), not a numeric index. The ZIP is served by `GET /api/jobs/{id}/download`. A single clip is considered a successful result. If no clips meet the quality threshold, display the backend error and suggestion with a retry action that returns to Home.
 
 The header also provides a labeled delete action for the Job. It opens the same confirmation dialog used on My Projects; on success the user is redirected to `/projects`. When `GET /api/jobs/{id}` returns `404` (for example after deletion in another tab), show a "Proyek tidak ditemukan" state instead of a generic error.
+
+### 3.6 Campaigns
+
+Campaigns are reusable Campaign Kit definitions managed in the frontend under `/campaigns` (Main Layout, sidebar entry "Campaigns" with `Megaphone01Icon`).
+
+- **List page (`/campaigns`)**: shows all campaigns from `GET /api/campaigns` with name, brief preview, strict duration range, required hashtags, active feature labels, and logo/poster previews when present. Row/card actions open the edit page (`/campaigns/:id/edit`) or a delete confirmation dialog. Deleting calls `DELETE /api/campaigns/{id}`, invalidates the campaign list, and explains that existing Jobs keep their own snapshot and assets. Empty, loading, and error states use Indonesian copy.
+- **Create/edit form (`/campaigns/new`, `/campaigns/:id/edit`)**: React Hook Form + Zod schema `campaign-form-schema.ts` mirrors the backend limits with Indonesian messages: `name` 1–80, `brief` 1–4000, `minDurationSeconds`/`maxDurationSeconds` 5–180 with `min < max`, required hashtags (input parsed by `parse-hashtags.ts`, max 10 valid tags, each max 30 chars after `#`), `captionMode` `ai`/`template` (template required and max 1000 chars when `template`; `{hook}` is explained and a preview substitutes a sample hook), `ctaText` max 160, `ctaTiming` `end` ("4 detik terakhir") or `full` ("Sepanjang video"), optional `hookMaxPercent` 10–100 behind a toggle, and `postingChecklist` entered one item per line (max 10 items, each max 200 chars). Logo and poster uploads use `AssetUploadField` with local object-URL previews, PNG/JPG/WebP validation, and size limits (logo ≤5 MB, poster ≤10 MB); existing assets can be replaced or removed.
+- **Persistence**: `campaigns-service.ts` sends `multipart/form-data` (JSON-encoding arrays) to `POST /api/campaigns` and `PATCH /api/campaigns/:id`. In edit mode only changed fields/assets are sent (`buildCampaignPatch`); clearing nullable text sends `""` and removing an asset sends `removeLogo`/`removePoster`. If nothing changed, the form navigates back without sending a request. Hooks `useCampaignsQuery`, `useCampaignQuery`, `useCreateCampaign`, `useUpdateCampaign`, and `useDeleteCampaign` manage TanStack Query caching/invalidation.
+- **Fallback errors**: HTTP 415 maps to "Format file tidak didukung." when the backend message is unavailable; backend validation messages are shown as-is. Campaign forms contain no overlay position/color/font controls, no video editor, and no social-media automation options.
 
 ## 4. Data Stores
 
@@ -274,12 +309,25 @@ The API contract relevant to the frontend is:
 | `GET` | `/api/jobs/{id}/download` | Download all clips as a ZIP (mp4 files plus `captions.txt`) |
 | `GET` | `/api/jobs/{id}/thumbnail` | Retrieve the Job thumbnail |
 | `DELETE` | `/api/jobs/{id}` | Permanently delete a Job with its clips and files |
+| `GET` | `/api/campaigns` | List Campaign Kit campaigns |
+| `POST` | `/api/campaigns` | Create a campaign (multipart form data, optional `logo`/`poster` files) |
+| `GET` | `/api/campaigns/{id}` | Retrieve a campaign for the edit form |
+| `PATCH` | `/api/campaigns/{id}` | Partially update a campaign and/or its assets |
+| `DELETE` | `/api/campaigns/{id}` | Delete a campaign; existing Jobs keep their snapshot |
+| `GET` | `/api/campaigns/{id}/logo` | Campaign logo image (used as preview URL) |
+| `GET` | `/api/campaigns/{id}/poster` | Campaign poster image (used as preview URL) |
 
-Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), `aspectRatio` (`16:9`, `9:16`, or `1:1`), `framingMode` (`pad` or `smart`; frontend always sends `smart` or `pad`, backend defaults to `pad` when omitted), and `clipTemplate` (`none` or `title_card`; frontend always sends a value, backend defaults to `none` when omitted).
+Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), `aspectRatio` (`16:9`, `9:16`, or `1:1`), `framingMode` (`pad` or `smart`; frontend always sends `smart` or `pad`, backend defaults to `pad` when omitted), `clipTemplate` (`none` or `title_card`; frontend always sends a value, backend defaults to `none` when omitted), and optional `campaignId` (12-hex campaign id; omitted for non-campaign Jobs). When `campaignId` is sent, `durationSeconds` is not sent and the backend stores it as `null`; the Worker applies the campaign's strict duration range and other campaign rules.
 
 Successful responses use the envelope `{ success: true, data, meta }`. Error responses use `{ success: false, error: { code, message } }`; the frontend shows `error.message` in Indonesian when present. `GET /api/jobs` returns pagination metadata in `meta` (`page`, `limit`, `total`, `totalPages`).
 
-The Job detail response includes `status`, `stage`, `progress`, `framingMode`, `clipTemplate`, `engine`, and `clips` (Job list summaries also include `framingMode` and `clipTemplate`). Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, `downloadUrl`, `caption` (`string | null`), and `hashtags` (`string[]`, 0–10 lowercase tags prefixed with `#`); the `title_card` hook title is burned into the video only and is not part of the API response. The frontend displays status and progress, but does not display internal `stage` or `engine` values. The frontend does not send or edit caption/hashtags; `POST /api/jobs` has no caption-related fields. The ZIP download response body includes `captions.txt` alongside the mp4 files, but the frontend only triggers the download and does not parse the archive.
+The Job detail response includes `status`, `stage`, `progress`, `framingMode`, `clipTemplate`, `engine`, `clips`, `campaignId`, `campaignName`, and `campaign` (see below) (Job list summaries also include `framingMode`, `clipTemplate`, `campaignId`, and `campaignName`). Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, `downloadUrl`, `caption` (`string | null`), and `hashtags` (`string[]`, 0–10 lowercase tags prefixed with `#`); the `title_card` hook title is burned into the video only and is not part of the API response. The frontend displays status and progress, but does not display internal `stage` or `engine` values. The frontend does not send or edit caption/hashtags; `POST /api/jobs` has no caption-related fields. The ZIP download response body includes `captions.txt` alongside the mp4 files, but the frontend only triggers the download and does not parse the archive.
+
+Campaign Kit API types (`src/types/campaign.ts`, `src/types/job.ts`):
+
+- `Campaign` (response from `/api/campaigns`): `id`, `name`, `brief`, `minDurationSeconds`, `maxDurationSeconds`, `requiredHashtags`, `captionMode` (`ai` | `template`), `captionTemplate`, `ctaText`, `ctaTiming` (`end` | `full`), `logoUrl`, `posterUrl`, `hookMaxPercent`, `postingChecklist`, `createdAt`, `updatedAt`. Create/update payloads send the same fields (without URLs/timestamps), with optional `logo`/`poster` files and `removeLogo`/`removePoster` flags on update. `campaignsService` builds the multipart form data (arrays JSON-encoded, nullable empty values as `""`).
+- `JobCampaign` (`job.campaign`, nullable): `id` (`string | null`, `null` when the source campaign was deleted), `name`, `minDurationSeconds`, `maxDurationSeconds`, `requiredHashtags`, `captionMode`, `ctaText`, `ctaTiming`, `hasLogo`, `hasPoster`, `hookMaxPercent`, `postingChecklist`. The response intentionally omits `brief`, `captionTemplate`, and internal asset file names. Older responses missing `campaign`/`campaignId`/`campaignName` are treated defensively as `null`.
+- Campaign error handling: backend `error.message` (Indonesian) is shown directly; HTTP `415` without a message falls back to "Format file tidak didukung."; `404` on the edit page shows "Campaign tidak ditemukan" with a back action; delete `404` is treated as already deleted.
 
 The frontend should handle relevant API outcomes, including validation errors, upload-size errors, unknown Job IDs, and errors returned during processing. User-facing validation and processing errors should be presented in Indonesian.
 
@@ -379,6 +427,7 @@ The following items are explicitly outside the agreed MVP scope or remain undeci
 - Additional global state-management library.
 - Frontend analytics or tracking.
 - Manual caption/hashtag editing, per-platform caption variants, caption regeneration, and auto-upload to social media. Caption posting and hashtags are read-only/copy-only in the MVP.
+- Campaign Kit follow-ups outside the MVP: overlay editor controls (position/size/color/font), campaign template editor beyond the `{hook}` placeholder, auto-posting/auto-bio/auto-tagging, editable posting checklists, and re-render/backfill of old Jobs. Campaigns are configured through the generic Campaign form; no campaign-specific UI or logic is hardcoded.
 
 Any future addition should be reflected in this document and aligned with the backend API contract when it changes frontend/backend integration.
 
@@ -393,7 +442,7 @@ Any future addition should be reflected in this document and aligned with the ba
 | Framework | React 19 |
 | Build tool | Vite |
 | Language | TypeScript |
-| Last updated | 2026-12-28 |
+| Last updated | 2026-12-29 |
 | Team | Not specified |
 
 ## 11. Glossary / Acronyms
@@ -407,6 +456,10 @@ Any future addition should be reflected in this document and aligned with the ba
 | Processing | Frontend page showing the progress of a Job |
 | Results | Generated clips and their metadata for a completed Job |
 | Caption posting | Read-only Bahasa Indonesia post caption + hashtags returned per clip for copying when publishing; not burned into the video |
+| Campaign Kit | Reusable named clipping brief stored on the backend (brief, strict duration range, required hashtags, logo/poster, CTA, caption mode/template, hook limit, posting checklist) that can be selected optionally when creating a Job |
+| Campaign | A saved Campaign Kit record managed at `/campaigns`; Jobs snapshot its configuration so later edits/deletes do not affect existing Jobs |
+| Posting checklist | Read-only list of posting reminders from a campaign displayed on Project Detail with a copy button; no editable controls or automation |
+| Hook limit | Optional percentage (10–100) on a campaign that limits the `title_card` banner to the start of a clip |
 | REST | Representational State Transfer |
 | UI | User Interface |
 | MVP | Minimum Viable Product |
