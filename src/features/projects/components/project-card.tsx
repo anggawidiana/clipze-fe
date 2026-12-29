@@ -1,6 +1,10 @@
 import { Link } from "react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Clock01Icon, Image01Icon } from "@hugeicons/core-free-icons";
+import {
+  Clock01Icon,
+  Image01Icon,
+  Megaphone01Icon,
+} from "@hugeicons/core-free-icons";
 
 import { DeleteProjectButton } from "@/components/delete-project-button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
@@ -82,6 +86,18 @@ export function ProjectCard({ project, className }: ProjectCardProps) {
             <p className="truncate font-mono text-[11px] text-muted-foreground">
               {project.clipCount} clips | {formatProjectDate(project.createdAt)}
             </p>
+            {project.campaignName && (
+              <span className="mt-0.5 inline-flex max-w-full items-center gap-1 self-start rounded-full border border-border/60 bg-input/30 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <HugeiconsIcon
+                  icon={Megaphone01Icon}
+                  strokeWidth={2}
+                  className="size-3 shrink-0"
+                />
+                <span className="truncate">
+                  Campaign: {project.campaignName}
+                </span>
+              </span>
+            )}
           </CardContent>
         </Card>
       </Link>

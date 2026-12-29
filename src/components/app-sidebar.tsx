@@ -13,7 +13,11 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { FolderVideoIcon, Home04Icon } from "@hugeicons/core-free-icons";
+import {
+  FolderVideoIcon,
+  Home04Icon,
+  Megaphone01Icon,
+} from "@hugeicons/core-free-icons";
 import logo from "@/assets/logo.png";
 
 const navItems = [
@@ -26,6 +30,11 @@ const navItems = [
     title: "My Projects",
     url: "/projects",
     icon: FolderVideoIcon,
+  },
+  {
+    title: "Campaigns",
+    url: "/campaigns",
+    icon: Megaphone01Icon,
   },
 ];
 

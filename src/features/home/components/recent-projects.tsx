@@ -1,6 +1,10 @@
 import { Link } from "react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Clock01Icon, Image01Icon } from "@hugeicons/core-free-icons";
+import {
+  Clock01Icon,
+  Image01Icon,
+  Megaphone01Icon,
+} from "@hugeicons/core-free-icons";
 
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -10,6 +14,7 @@ export type RecentProjectStatus = "queued" | "running" | "done" | "error";
 export interface RecentProject {
   id: string;
   title: string;
+  campaignName?: string | null;
   clipCount: number;
   createdAt: string;
   status: RecentProjectStatus;
@@ -84,6 +89,18 @@ function RecentProjectCard({ project }: { project: RecentProject }) {
           <p className="truncate font-mono text-[11px] text-muted-foreground">
             {project.clipCount} clips | {formatProjectDate(project.createdAt)}
           </p>
+          {project.campaignName && (
+            <span className="inline-flex max-w-full items-center gap-1 self-start rounded-full border border-border/60 bg-input/30 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <HugeiconsIcon
+                icon={Megaphone01Icon}
+                strokeWidth={2}
+                className="size-3 shrink-0"
+              />
+              <span className="truncate">
+                Campaign: {project.campaignName}
+              </span>
+            </span>
+          )}
         </CardContent>
       </Card>
     </Link>

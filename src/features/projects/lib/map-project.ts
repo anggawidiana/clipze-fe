@@ -7,6 +7,7 @@ export function mapJobToProjectItem(job: JobSummary): ProjectItem {
   return {
     id: job.id,
     title: getJobDisplayTitle(job),
+    campaignName: job.campaignName,
     clipCount: job.clipCount,
     createdAt: job.createdAt,
     status: job.status,

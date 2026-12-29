@@ -11,7 +11,7 @@ const STATUS_MESSAGES: Record<number, string> = {
   404: "Data yang Anda cari tidak ditemukan.",
   409: "Permintaan bertentangan dengan data yang sudah ada.",
   413: "Ukuran file melebihi batas maksimal yang diizinkan server.",
-  415: "Format video tidak didukung. Gunakan MP4, MOV, MKV, WEBM, atau M4V.",
+  415: "Format file tidak didukung.",
   500: "Terjadi kesalahan pada server Clipze. Silakan coba lagi.",
   503: "Server Clipze sedang tidak tersedia. Silakan coba lagi.",
 };
