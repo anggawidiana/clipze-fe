@@ -7,6 +7,7 @@ export type SpokenLanguage = "auto" | "id" | "en";
 export type AspectRatio = "16:9" | "9:16" | "1:1";
 export type FramingMode = "pad" | "smart";
 export type ClipTemplate = "none" | "title_card";
+export type SubtitlePreset = "none" | "bold" | "clean" | "classic";
 
 export interface JobClip {
   id: string;
@@ -52,6 +53,7 @@ export interface JobSummary {
   aspectRatio: string | null;
   framingMode: FramingMode;
   clipTemplate: ClipTemplate;
+  subtitlePreset: SubtitlePreset;
   campaignId: string | null;
   campaignName: string | null;
   errorMessage: string | null;
@@ -101,6 +103,7 @@ export interface CreateJobInput {
   aspectRatio: AspectRatio;
   framingMode: FramingMode;
   clipTemplate: ClipTemplate;
+  subtitlePreset: SubtitlePreset;
   campaignId?: string | null;
 }
 

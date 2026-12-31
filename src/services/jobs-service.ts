@@ -41,6 +41,7 @@ function buildJobRequest(input: CreateJobInput): {
     aspectRatio: input.aspectRatio,
     framingMode: input.framingMode,
     clipTemplate: input.clipTemplate,
+    subtitlePreset: input.subtitlePreset,
   };
 
   if (campaignId) {

@@ -7,6 +7,7 @@ export const createJobSchema = z.object({
   aspectRatio: z.enum(["16:9", "9:16", "1:1"] as const),
   framingMode: z.enum(["pad", "smart"] as const),
   clipTemplate: z.enum(["none", "title_card"] as const),
+  subtitlePreset: z.enum(["none", "bold", "clean", "classic"] as const),
 });
 
 export type CreateJobFormValues = z.infer<typeof createJobSchema>;

@@ -111,7 +111,7 @@ flowchart LR
 Frontend responsibilities:
 
 - Manage reusable Campaign Kit campaigns (`/campaigns`) including optional logo/poster uploads.
-- Collect video input and processing options (including framing mode and an optional campaign) through the Home and Pre-processing steps.
+- Collect video input and processing options (including framing mode, clip template, subtitle preset, and an optional campaign) through the Home and Pre-processing steps.
 - Submit upload or public video URL requests to the backend.
 - Display read-only campaign summaries and posting checklists on Project Detail.
 - Display project history and job status.
@@ -176,8 +176,9 @@ Pre-processing collects the processing options:
 | Aspect ratio | `16:9`, `9:16`, `1:1` | `16:9` in the current UI | `aspectRatio` |
 | Framing mode | `smart` (Smart reframe otomatis), `pad` (Latar hitam) | `smart` | `framingMode` |
 | Clip template | `none` (Tanpa template), `title_card` (Title card putih) | `none` | `clipTemplate` |
+| Subtitle preset | `none` (Tanpa subtitle), `bold` (Bold), `clean` (Clean), `classic` (Classic) | `bold` | `subtitlePreset` |
 
-Submitting Pre-processing creates the Job through `POST /api/jobs`, then navigates to `/processing#<job-id>`. Without a campaign the request sends `durationSeconds`, `language`, `aspectRatio`, `framingMode`, and `clipTemplate`. With a campaign selected the request sends `campaignId` instead of `durationSeconds`. A local file is sent as `multipart/form-data` using the `file` field; a public video is sent as `sourceUrl`. The frontend does not send a Job title because the backend derives it from the processing result.
+Submitting Pre-processing creates the Job through `POST /api/jobs`, then navigates to `/processing#<job-id>`. Without a campaign the request sends `durationSeconds`, `language`, `aspectRatio`, `framingMode`, `clipTemplate`, and `subtitlePreset`. With a campaign selected the request sends `campaignId` instead of `durationSeconds`, and still sends `framingMode`, `clipTemplate`, and `subtitlePreset`. A local file is sent as `multipart/form-data` using the `file` field; a public video is sent as `sourceUrl`. The frontend does not send a Job title because the backend derives it from the processing result.
 
 Campaign selection (PRD v2.2, US-27):
 
@@ -186,11 +187,17 @@ Campaign selection (PRD v2.2, US-27):
 - A stale `campaignId` that is not present in the loaded campaign list is cleared back to "Tanpa campaign" automatically.
 - On submission failure while a campaign is selected, the campaign list is refetched so a deleted campaign can be cleared. No new form field is added for campaign-only options (hashtags, overlays, checklist); they are configured only in the Campaign form.
 
+Subtitle preset selection (PRD v2.3, US-28):
+
+- A "Subtitle" section is rendered after "Clip template" in Pre-processing. It contains radio cards `Tanpa subtitle` (`none`), `Bold` (`bold`, default), `Clean` (`clean`), and `Classic` (`classic`). Each card shows an illustrative fixed mockup from `SubtitlePresetPreview` (a 9:16 sample frame, `aria-hidden`) and an Indonesian description; there are no text, timing, position, font, color, or per-word controls.
+- The selected preset is sent as `subtitlePreset` for both upload and URL Jobs, including campaign Jobs, and applies to every clip in the Job. The helper text explains that the preset applies to all clips, cannot be changed after the Job is created, shifts above the CTA when a campaign CTA is active, and is hidden when a campaign poster is shown. Phase 1 subtitles cover Indonesian/English speech; the backend skips subtitles for unsupported transcript languages while keeping the Job successful.
+- The persisted selection is returned as `subtitlePreset` on Job summaries and detail. Project Detail and My Projects do not add a subtitle picker, editor, re-render action, or backfill for old Jobs.
+
 Pre-processing is a frontend-only step. It does not introduce a backend stage or endpoint, and it must not call the Python Worker. The video source selected on Home is carried over in frontend state until the Job is submitted; it must not be uploaded before submission.
 
 Use React Hook Form for form state and Zod for validation. Validation feedback should be clear and written in Indonesian.
 
-The frontend must not add a user-configurable clip count, manual crop/zoom/focus controls, or a text/video editor. Subtitles and manual video-editing controls are outside the MVP scope; the approved automatic options for framing mode (`smart`/`pad`) and clip template (`none`/`title_card`, fixed top banner with an AI hook and no position/color/font or manual text controls) are part of Pre-processing and are not considered manual editing controls. Template selection is only available when creating a Job; do not add a template picker or re-render action to Project Detail.
+The frontend must not add a user-configurable clip count, manual crop/zoom/focus controls, or a text/video editor. The approved automatic options are framing mode (`smart`/`pad`), clip template (`none`/`title_card`, fixed top banner with an AI hook), and subtitle preset (`none`/`bold`/`clean`/`classic`, fixed automatic styles burned in by the backend). They are part of Pre-processing and are not manual editing controls; no subtitle text/timing/position/font/color or manual video-editing controls are added. Template and subtitle preset selection are only available when creating a Job; do not add a template or subtitle picker, re-render action, or backfill action to Project Detail. SRT sidecars, campaign subtitle defaults/locking, and additional presets/languages are Phase 2 and outside the current scope.
 
 ### 3.3 Projects
 
@@ -245,7 +252,7 @@ For each generated clip, display:
 - Duration in seconds.
 - Reason/description.
 - Post caption and hashtags, read-only (see below).
-- Playable video preview.
+- Playable video preview (including burned-in subtitles when the Job selected a subtitle preset).
 
 Caption posting and hashtags (PRD v2.1, US-26):
 
@@ -259,6 +266,8 @@ Campaign summary card (PRD v2.2, US-27):
 - When `job.campaign` is non-null, `CampaignSummaryCard` is rendered below the Job title. It shows a "Campaign" badge, the campaign name, a note when `campaign.id === null` ("Campaign asal sudah dihapus; pengaturan ini tersimpan di proyek."), the strict duration range, required hashtags, labels for active features (logo, poster, CTA + timing, caption template, hook limit), and the read-only posting checklist.
 - The checklist is rendered as a plain list (tick icon + text, `break-words`) with no input, textarea, checkbox, or `contentEditable`. When items exist, "Salin checklist" copies each item as `- item` per line joined by `\n` through `useCopyToClipboard`, with "Tersalin" feedback for about 2 seconds and the fallback message "Gagal menyalin. Salin manual." on failure. Empty checklists render no checklist section.
 - Legacy and non-campaign Jobs (`campaign: null`) render no campaign card. The card is display/copy-only: there are no overlay position/size/color/font controls and no auto-posting, auto-bio, or auto-tagging actions.
+
+Subtitle display: subtitles are burned into the rendered clips by the backend and are not a frontend overlay. Project Detail shows no subtitle preset picker, text/timing/position/font/color controls, regenerate action, or re-render action; the selected preset is available read-only as `subtitlePreset` on the Job response.
 
 Score styling:
 
@@ -317,11 +326,11 @@ The API contract relevant to the frontend is:
 | `GET` | `/api/campaigns/{id}/logo` | Campaign logo image (used as preview URL) |
 | `GET` | `/api/campaigns/{id}/poster` | Campaign poster image (used as preview URL) |
 
-Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), `aspectRatio` (`16:9`, `9:16`, or `1:1`), `framingMode` (`pad` or `smart`; frontend always sends `smart` or `pad`, backend defaults to `pad` when omitted), `clipTemplate` (`none` or `title_card`; frontend always sends a value, backend defaults to `none` when omitted), and optional `campaignId` (12-hex campaign id; omitted for non-campaign Jobs). When `campaignId` is sent, `durationSeconds` is not sent and the backend stores it as `null`; the Worker applies the campaign's strict duration range and other campaign rules.
+Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), `aspectRatio` (`16:9`, `9:16`, or `1:1`), `framingMode` (`pad` or `smart`; frontend always sends `smart` or `pad`, backend defaults to `pad` when omitted), `clipTemplate` (`none` or `title_card`; frontend always sends a value, backend defaults to `none` when omitted), `subtitlePreset` (`none`, `bold`, `clean`, or `classic`; frontend always sends the selected value with default `bold`, backend defaults to `none` when omitted), and optional `campaignId` (12-hex campaign id; omitted for non-campaign Jobs). When `campaignId` is sent, `durationSeconds` is not sent and the backend stores it as `null`; `subtitlePreset` is still sent and applies per Job. The Worker applies the campaign's strict duration range and other campaign rules.
 
 Successful responses use the envelope `{ success: true, data, meta }`. Error responses use `{ success: false, error: { code, message } }`; the frontend shows `error.message` in Indonesian when present. `GET /api/jobs` returns pagination metadata in `meta` (`page`, `limit`, `total`, `totalPages`).
 
-The Job detail response includes `status`, `stage`, `progress`, `framingMode`, `clipTemplate`, `engine`, `clips`, `campaignId`, `campaignName`, and `campaign` (see below) (Job list summaries also include `framingMode`, `clipTemplate`, `campaignId`, and `campaignName`). Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, `downloadUrl`, `caption` (`string | null`), and `hashtags` (`string[]`, 0–10 lowercase tags prefixed with `#`); the `title_card` hook title is burned into the video only and is not part of the API response. The frontend displays status and progress, but does not display internal `stage` or `engine` values. The frontend does not send or edit caption/hashtags; `POST /api/jobs` has no caption-related fields. The ZIP download response body includes `captions.txt` alongside the mp4 files, but the frontend only triggers the download and does not parse the archive.
+The Job detail response includes `status`, `stage`, `progress`, `framingMode`, `clipTemplate`, `subtitlePreset`, `engine`, `clips`, `campaignId`, `campaignName`, and `campaign` (see below) (Job list summaries also include `framingMode`, `clipTemplate`, `subtitlePreset`, `campaignId`, and `campaignName`). Each clip includes `id`, `order`, `title`, `reason`, `score`, `startSeconds`, `endSeconds`, `streamUrl`, `downloadUrl`, `caption` (`string | null`), and `hashtags` (`string[]`, 0–10 lowercase tags prefixed with `#`); the `title_card` hook title is burned into the video only and is not part of the API response. The frontend displays status and progress, but does not display internal `stage` or `engine` values. The frontend does not send or edit caption/hashtags; `POST /api/jobs` has no caption-related fields. The ZIP download response body includes `captions.txt` alongside the mp4 files, but the frontend only triggers the download and does not parse the archive.
 
 Campaign Kit API types (`src/types/campaign.ts`, `src/types/job.ts`):
 
@@ -428,6 +437,7 @@ The following items are explicitly outside the agreed MVP scope or remain undeci
 - Frontend analytics or tracking.
 - Manual caption/hashtag editing, per-platform caption variants, caption regeneration, and auto-upload to social media. Caption posting and hashtags are read-only/copy-only in the MVP.
 - Campaign Kit follow-ups outside the MVP: overlay editor controls (position/size/color/font), campaign template editor beyond the `{hook}` placeholder, auto-posting/auto-bio/auto-tagging, editable posting checklists, and re-render/backfill of old Jobs. Campaigns are configured through the generic Campaign form; no campaign-specific UI or logic is hardcoded.
+- Subtitle Phase 2 follow-ups outside the current scope: manual subtitle editor or per-word/timing/position/font controls, SRT sidecar downloads, campaign subtitle defaults/locking, additional subtitle presets, broader language/script support, and re-render/backfill of old Jobs. Phase 1 exposes only the fixed per-Job `none`/`bold`/`clean`/`classic` preset in Pre-processing.
 
 Any future addition should be reflected in this document and aligned with the backend API contract when it changes frontend/backend integration.
 
@@ -442,7 +452,7 @@ Any future addition should be reflected in this document and aligned with the ba
 | Framework | React 19 |
 | Build tool | Vite |
 | Language | TypeScript |
-| Last updated | 2026-12-29 |
+| Last updated | 2026-12-30 |
 | Team | Not specified |
 
 ## 11. Glossary / Acronyms
@@ -452,10 +462,12 @@ Any future addition should be reflected in this document and aligned with the ba
 | API | Application Programming Interface |
 | SPA | Single-Page Application |
 | Job | A backend processing task created from a video input |
-| Pre-processing | Frontend page that collects duration, language, aspect-ratio, framing-mode, and clip-template options before a Job is submitted |
+| Pre-processing | Frontend page that collects duration, language, aspect-ratio, framing-mode, clip-template, subtitle-preset, and optional campaign options before a Job is submitted |
 | Processing | Frontend page showing the progress of a Job |
 | Results | Generated clips and their metadata for a completed Job |
 | Caption posting | Read-only Bahasa Indonesia post caption + hashtags returned per clip for copying when publishing; not burned into the video |
+| Subtitle preset | Fixed automatic subtitle style selected per Job in Pre-processing (`none`, `bold`, `clean`, `classic`; frontend default `bold`), applied by the backend Worker to every clip and not editable after creation |
+| Burned-in subtitle | Subtitle text rendered into the clip video by the backend Worker; not a frontend overlay, and with no frontend editor, picker after creation, or re-render action |
 | Campaign Kit | Reusable named clipping brief stored on the backend (brief, strict duration range, required hashtags, logo/poster, CTA, caption mode/template, hook limit, posting checklist) that can be selected optionally when creating a Job |
 | Campaign | A saved Campaign Kit record managed at `/campaigns`; Jobs snapshot its configuration so later edits/deletes do not affect existing Jobs |
 | Posting checklist | Read-only list of posting reminders from a campaign displayed on Project Detail with a copy button; no editable controls or automation |

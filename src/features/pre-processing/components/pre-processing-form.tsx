@@ -43,6 +43,7 @@ import {
 } from "@/features/pre-processing/components/aspect-ratio-preview";
 import { ClipTemplatePreview } from "@/features/pre-processing/components/clip-template-preview";
 import { FramingModePreview } from "@/features/pre-processing/components/framing-mode-preview";
+import { SubtitlePresetPreview } from "@/features/pre-processing/components/subtitle-preset-preview";
 import { useCreateJob } from "@/features/pre-processing/hooks/use-create-job";
 import {
   createJobSchema,
@@ -55,7 +56,12 @@ import {
 import { useCampaignsQuery } from "@/hooks/use-campaigns-query";
 import { useProjectCreation } from "@/hooks/use-project-creation";
 import { getApiErrorMessage } from "@/lib/api-error";
-import type { ClipTemplate, CreateJobInput, FramingMode } from "@/types/job";
+import type {
+  ClipTemplate,
+  CreateJobInput,
+  FramingMode,
+  SubtitlePreset,
+} from "@/types/job";
 
 const languageItems = [
   { value: "auto", label: "Deteksi otomatis" },
@@ -114,6 +120,36 @@ const clipTemplateOptions: ReadonlyArray<{
   },
 ];
 
+const subtitlePresetOptions: ReadonlyArray<{
+  value: SubtitlePreset;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "none",
+    label: "Tanpa subtitle",
+    description: "Klip tampil tanpa teks ucapan.",
+  },
+  {
+    value: "bold",
+    label: "Bold",
+    description:
+      "Huruf besar putih dengan outline tebal; kata yang sedang diucapkan disorot warna lime.",
+  },
+  {
+    value: "clean",
+    label: "Clean",
+    description:
+      "Huruf kalimat putih dengan outline tipis tanpa kotak dan tanpa sorotan kata.",
+  },
+  {
+    value: "classic",
+    label: "Classic",
+    description:
+      "Huruf kalimat putih di dalam kotak gelap transparan dan tanpa sorotan kata.",
+  },
+];
+
 export function PreProcessingForm() {
   const navigate = useNavigate();
   const { videoSource } = useProjectCreation();
@@ -135,6 +171,7 @@ export function PreProcessingForm() {
       aspectRatio: "9:16",
       framingMode: "smart",
       clipTemplate: "none",
+      subtitlePreset: "bold",
     },
   });
 
@@ -202,6 +239,7 @@ export function PreProcessingForm() {
       aspectRatio: values.aspectRatio,
       framingMode: values.framingMode,
       clipTemplate: values.clipTemplate,
+      subtitlePreset: values.subtitlePreset,
       campaignId: values.campaignId,
     };
 
@@ -720,6 +758,57 @@ export function PreProcessingForm() {
                   awal klip oleh campaign.
                 </p>
               )}
+          </FieldSet>
+
+          {/* Subtitle */}
+          <FieldSet>
+            <FieldLegend className="mb-0 text-xs font-semibold">
+              Subtitle
+            </FieldLegend>
+            <Controller
+              control={control}
+              name="subtitlePreset"
+              render={({ field }) => (
+                <RadioGroup
+                  name="subtitle-preset"
+                  value={field.value}
+                  onValueChange={(val) => {
+                    if (val) field.onChange(val);
+                  }}
+                  aria-describedby="subtitle-preset-description"
+                  className="grid grid-cols-2 gap-2 sm:gap-3"
+                >
+                  {subtitlePresetOptions.map((option) => (
+                    <label
+                      key={option.value}
+                      htmlFor={`subtitle-preset-${option.value}`}
+                      className="group flex h-full cursor-pointer flex-col gap-2 rounded-lg border border-border bg-input/20 p-1.5 transition-colors hover:border-muted-foreground/40 hover:bg-input/30 has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:shadow-[0_0_18px_-6px_var(--primary)] has-data-checked:ring-2 has-data-checked:ring-primary/20 sm:p-2"
+                    >
+                      <SubtitlePresetPreview preset={option.value} />
+                      <span className="flex items-center gap-2 text-xs font-medium">
+                        <RadioGroupItem
+                          id={`subtitle-preset-${option.value}`}
+                          value={option.value}
+                        />
+                        {option.label}
+                      </span>
+                      <span className="text-[11px] leading-snug text-muted-foreground">
+                        {option.description}
+                      </span>
+                    </label>
+                  ))}
+                </RadioGroup>
+              )}
+            />
+            <FieldDescription
+              id="subtitle-preset-description"
+              className="text-[11px]"
+            >
+              Subtitle otomatis dari ucapan asli (Bahasa Indonesia/Inggris).
+              Preset berlaku untuk semua klip dan tidak dapat diubah setelah
+              Job dibuat. Saat CTA campaign aktif, subtitle bergeser ke atas
+              CTA; saat poster tampil, subtitle disembunyikan.
+            </FieldDescription>
           </FieldSet>
 
           {createJob.isError && (
