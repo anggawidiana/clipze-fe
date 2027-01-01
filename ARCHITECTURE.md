@@ -174,7 +174,7 @@ Pre-processing collects the processing options:
 | Duration preset | Short (15–30s), Medium (30–60s), Long (60–90s) — hidden when a campaign is selected | Medium | `durationSeconds`: `15`, `30`, or `60` (not sent when a campaign is selected) |
 | Language | Auto, Indonesian (`id`), English (`en`) | Auto | `language` |
 | Aspect ratio | `16:9`, `9:16`, `1:1` | `16:9` in the current UI | `aspectRatio` |
-| Framing mode | `smart` (Smart reframe otomatis), `pad` (Latar hitam) | `smart` | `framingMode` |
+| Framing mode | `smart` (Smart reframe otomatis), `blur` (Latar blur), `pad` (Latar hitam) | `smart` | `framingMode` |
 | Clip template | `none` (Tanpa template), `title_card` (Title card putih) | `none` | `clipTemplate` |
 | Subtitle preset | `none` (Tanpa subtitle), `bold` (Bold), `clean` (Clean), `classic` (Classic) | `bold` | `subtitlePreset` |
 
@@ -197,7 +197,7 @@ Pre-processing is a frontend-only step. It does not introduce a backend stage or
 
 Use React Hook Form for form state and Zod for validation. Validation feedback should be clear and written in Indonesian.
 
-The frontend must not add a user-configurable clip count, manual crop/zoom/focus controls, or a text/video editor. The approved automatic options are framing mode (`smart`/`pad`), clip template (`none`/`title_card`, fixed top banner with an AI hook), and subtitle preset (`none`/`bold`/`clean`/`classic`, fixed automatic styles burned in by the backend). They are part of Pre-processing and are not manual editing controls; no subtitle text/timing/position/font/color or manual video-editing controls are added. Template and subtitle preset selection are only available when creating a Job; do not add a template or subtitle picker, re-render action, or backfill action to Project Detail. SRT sidecars, campaign subtitle defaults/locking, and additional presets/languages are Phase 2 and outside the current scope.
+The frontend must not add a user-configurable clip count, manual crop/zoom/focus controls, or a text/video editor. The approved automatic options are framing mode (`smart`/`blur`/`pad`), clip template (`none`/`title_card`, fixed top banner with an AI hook), and subtitle preset (`none`/`bold`/`clean`/`classic`, fixed automatic styles burned in by the backend). They are part of Pre-processing and are not manual editing controls; no subtitle text/timing/position/font/color or manual video-editing controls are added. Template and subtitle preset selection are only available when creating a Job; do not add a template or subtitle picker, re-render action, or backfill action to Project Detail. SRT sidecars, campaign subtitle defaults/locking, and additional presets/languages are Phase 2 and outside the current scope.
 
 ### 3.3 Projects
 
@@ -326,7 +326,7 @@ The API contract relevant to the frontend is:
 | `GET` | `/api/campaigns/{id}/logo` | Campaign logo image (used as preview URL) |
 | `GET` | `/api/campaigns/{id}/poster` | Campaign poster image (used as preview URL) |
 
-Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), `aspectRatio` (`16:9`, `9:16`, or `1:1`), `framingMode` (`pad` or `smart`; frontend always sends `smart` or `pad`, backend defaults to `pad` when omitted), `clipTemplate` (`none` or `title_card`; frontend always sends a value, backend defaults to `none` when omitted), `subtitlePreset` (`none`, `bold`, `clean`, or `classic`; frontend always sends the selected value with default `bold`, backend defaults to `none` when omitted), and optional `campaignId` (12-hex campaign id; omitted for non-campaign Jobs). When `campaignId` is sent, `durationSeconds` is not sent and the backend stores it as `null`; `subtitlePreset` is still sent and applies per Job. The Worker applies the campaign's strict duration range and other campaign rules.
+Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), `aspectRatio` (`16:9`, `9:16`, or `1:1`), `framingMode` (`pad`, `smart`, or `blur`; frontend always sends the selected value, backend defaults to `pad` when omitted), `clipTemplate` (`none` or `title_card`; frontend always sends a value, backend defaults to `none` when omitted), `subtitlePreset` (`none`, `bold`, `clean`, or `classic`; frontend always sends the selected value with default `bold`, backend defaults to `none` when omitted), and optional `campaignId` (12-hex campaign id; omitted for non-campaign Jobs). When `campaignId` is sent, `durationSeconds` is not sent and the backend stores it as `null`; `subtitlePreset` is still sent and applies per Job. The Worker applies the campaign's strict duration range and other campaign rules.
 
 Successful responses use the envelope `{ success: true, data, meta }`. Error responses use `{ success: false, error: { code, message } }`; the frontend shows `error.message` in Indonesian when present. `GET /api/jobs` returns pagination metadata in `meta` (`page`, `limit`, `total`, `totalPages`).
 

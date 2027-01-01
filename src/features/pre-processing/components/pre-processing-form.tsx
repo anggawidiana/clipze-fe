@@ -96,6 +96,12 @@ const framingModeOptions: ReadonlyArray<{
       "Mengikuti subjek. Shot lebar/dua orang ditampilkan utuh dengan latar blur.",
   },
   {
+    value: "blur",
+    label: "Latar blur",
+    description:
+      "Video ditampilkan utuh tanpa zoom; latar diisi versi blur dari video yang sama.",
+  },
+  {
     value: "pad",
     label: "Latar hitam",
     description: "Video ditampilkan utuh dengan bar hitam di sisi kosong.",
@@ -672,7 +678,7 @@ export function PreProcessingForm() {
                     if (val) field.onChange(val);
                   }}
                   aria-describedby="framing-mode-description"
-                  className="grid grid-cols-2 gap-2 sm:gap-3"
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3"
                 >
                   {framingModeOptions.map((option) => (
                     <label
@@ -700,7 +706,7 @@ export function PreProcessingForm() {
               id="framing-mode-description"
               className="text-[11px]"
             >
-              Mode smart tidak mengubah durasi maupun audio klip.
+              Semua mode framing tidak mengubah durasi maupun audio klip.
             </FieldDescription>
           </FieldSet>
 

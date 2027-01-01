@@ -72,11 +72,11 @@ Run frontend commands from the `clipze-fe/` directory. These commands are taken 
     - Duration preset: Short (15–30s), Medium (30–60s) [default], Long (60–90s). Hidden and not sent when a campaign is selected.
     - Language: Auto [default], Indonesian (`id`), English (`en`).
     - Aspect ratio: `16:9`, `9:16`, `1:1`.
-    - Framing mode: `smart` (Smart reframe otomatis) [default], `pad` (Latar hitam).
+    - Framing mode: `smart` (Smart reframe otomatis) [default], `blur` (Latar blur — full frame without zoom over a blurred background), `pad` (Latar hitam).
     - Clip template: `none` (Tanpa template) [default], `title_card` (Title card putih) — automatic AI hook banner at the top; no position, color, font, or manual text controls.
     - Subtitle preset (PRD v2.3, US-28): `none` (Tanpa subtitle), `bold` (Bold) [default], `clean` (Clean), `classic` (Classic) — fixed automatic subtitle styles selected per Job. Rendered in a "Subtitle" section after "Clip template" as radio cards with illustrative fixed mockups (`SubtitlePresetPreview`, no interactive controls) and Indonesian descriptions. Send as `subtitlePreset` for upload and URL Jobs, including campaign Jobs; it applies to all clips and cannot be changed after Job creation. Helper text explains the all-clips/immutability rule plus CTA shift and poster hiding. No text/timing/position/font/color or per-word controls, no SRT export, and no campaign subtitle defaults/locking.
   - Must not provide a user-configurable clip count input.
-  - Manual video-editing controls (manual crop, zoom, focus point, or text hacking) are outside the MVP scope. The approved automatic options (`smart`/`pad` framing, `none`/`title_card` clip template, and `none`/`bold`/`clean`/`classic` subtitle preset) are part of Pre-processing; they are not manual editing controls. Template and subtitle preset selection are only available when creating a Job; do not add a template/subtitle picker, editor, re-render action, or backfill to Project Detail.
+  - Manual video-editing controls (manual crop, zoom, focus point, or text hacking) are outside the MVP scope. The approved automatic options (`smart`/`blur`/`pad` framing, `none`/`title_card` clip template, and `none`/`bold`/`clean`/`classic` subtitle preset) are part of Pre-processing; they are not manual editing controls. Template and subtitle preset selection are only available when creating a Job; do not add a template/subtitle picker, editor, re-render action, or backfill to Project Detail.
 - My Projects feature:
   - Displays all Jobs returned from `GET /api/jobs`, sorted by creation time (newest first).
   - Displays all statuses: `queued`, `running`, `done`, `error`.

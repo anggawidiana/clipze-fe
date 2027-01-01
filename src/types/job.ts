@@ -5,7 +5,7 @@ export type JobStage = "prepare" | "transcribe" | "analyze" | "render" | "done";
 export type DurationPreset = "short" | "medium" | "long";
 export type SpokenLanguage = "auto" | "id" | "en";
 export type AspectRatio = "16:9" | "9:16" | "1:1";
-export type FramingMode = "pad" | "smart";
+export type FramingMode = "pad" | "smart" | "blur";
 export type ClipTemplate = "none" | "title_card";
 export type SubtitlePreset = "none" | "bold" | "clean" | "classic";
 
