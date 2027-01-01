@@ -4,6 +4,20 @@ Web app for **Clipze**, a tool that turns one long video into short, ready-to-po
 
 Built with React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui, TanStack Query, and React Router. All Job data comes from the NestJS backend through its REST API; the frontend never calls the Python Worker or reads backend files directly.
 
+## Screenshots
+
+Home — paste a video link or upload a file:
+
+![Clipze home page](docs/screenshots/home.png)
+
+Pre-processing — processing options, framing, clip template, and subtitle preset:
+
+![Clipze pre-processing options](docs/screenshots/pre-processing.png)
+
+Project detail — generated clips with burned-in subtitles and title card, AI captions and hashtags, score, and downloads:
+
+![Clipze project detail with generated clips](docs/screenshots/project-detail.png)
+
 ## Documentation
 
 | Document | What it covers |
