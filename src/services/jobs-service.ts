@@ -8,6 +8,7 @@ import type {
   DurationPreset,
   JobDetail,
   JobSummary,
+  SourcePreview,
 } from "@/types/job";
 
 const JOBS_PATH = "/jobs";
@@ -158,6 +159,15 @@ export const jobsService = {
   async getJobById(id: string): Promise<JobDetail> {
     const { data } = await apiClient.get<ApiEnvelope<JobDetail>>(
       `${JOBS_PATH}/${encodeURIComponent(id)}`,
+    );
+
+    return data.data;
+  },
+
+  async getSourcePreview(sourceUrl: string): Promise<SourcePreview> {
+    const { data } = await apiClient.post<ApiEnvelope<SourcePreview>>(
+      `${JOBS_PATH}/source-preview`,
+      { sourceUrl },
     );
 
     return data.data;

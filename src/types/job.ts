@@ -110,3 +110,8 @@ export interface CreateJobInput {
 export interface DeleteJobResult {
   id: string;
 }
+
+export interface SourcePreview {
+  title: string | null;
+  thumbnailUrl: string | null;
+}

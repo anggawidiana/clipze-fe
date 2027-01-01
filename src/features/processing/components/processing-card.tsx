@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AlertCircleIcon,
@@ -25,12 +26,17 @@ export function ProcessingCard({
   progress = 0,
   jobId,
   videoTitle = "Kenapa Mereka Bersatu Sih_!!!",
+  thumbnailUrl,
   errorMessage,
   onRetry,
   onBackToHome,
   className,
 }: ProcessingCardProps) {
   const clampedProgress = Math.min(100, Math.max(0, Math.round(progress)));
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(
+    null
+  );
+  const showThumbnail = Boolean(thumbnailUrl) && failedThumbnailUrl !== thumbnailUrl;
 
   return (
     <Card
@@ -105,8 +111,17 @@ export function ProcessingCard({
         <div className="flex items-center gap-3 rounded-sm border border-border/60 bg-input/20 p-2.5">
           <div
             aria-hidden="true"
-            className="size-14 shrink-0 rounded-sm bg-linear-to-br from-sky-300 via-sky-400 to-blue-600 ring-1 ring-white/10 sm:size-16"
-          />
+            className="relative size-14 shrink-0 overflow-hidden rounded-sm bg-linear-to-br from-sky-300 via-sky-400 to-blue-600 ring-1 ring-white/10 sm:size-16"
+          >
+            {showThumbnail && thumbnailUrl ? (
+              <img
+                src={thumbnailUrl}
+                alt=""
+                className="absolute inset-0 size-full object-cover"
+                onError={() => setFailedThumbnailUrl(thumbnailUrl)}
+              />
+            ) : null}
+          </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{videoTitle}</p>
             <p className="font-mono text-xs text-muted-foreground">

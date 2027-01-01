@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useJobProgress } from "@/features/processing/hooks/use-job-progress";
 import { ProcessingCard } from "@/features/processing/components/processing-card";
 import type { ProcessingStatus } from "@/features/processing/types";
+import { resolveApiUrl } from "@/lib/axios";
 import { isApiErrorStatus } from "@/lib/api-error";
 import { getJobDisplayTitle } from "@/lib/job-display";
 import { useProjectCreation } from "@/hooks/use-project-creation";
@@ -90,6 +91,7 @@ export default function ProcessingPage() {
         progress={job?.progress ?? 0}
         jobId={jobId}
         videoTitle={job ? getJobDisplayTitle(job) : "Video Anda"}
+        thumbnailUrl={resolveApiUrl(job?.thumbnailUrl)}
         errorMessage={errorMessage}
         onBackToHome={handleBackToHome}
         onRetry={handleRetry}

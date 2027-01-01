@@ -178,7 +178,9 @@ Pre-processing collects the processing options:
 | Clip template | `none` (Tanpa template), `title_card` (Title card putih) | `none` | `clipTemplate` |
 | Subtitle preset | `none` (Tanpa subtitle), `bold` (Bold), `clean` (Clean), `classic` (Classic) | `bold` | `subtitlePreset` |
 
-Submitting Pre-processing creates the Job through `POST /api/jobs`, then navigates to `/processing#<job-id>`. Without a campaign the request sends `durationSeconds`, `language`, `aspectRatio`, `framingMode`, `clipTemplate`, and `subtitlePreset`. With a campaign selected the request sends `campaignId` instead of `durationSeconds`, and still sends `framingMode`, `clipTemplate`, and `subtitlePreset`. A local file is sent as `multipart/form-data` using the `file` field; a public video is sent as `sourceUrl`. The frontend does not send a Job title because the backend derives it from the processing result.
+The selected source card in Pre-processing shows the source title and thumbnail. For a local file the card previews the selected video and uses the file name without extension; for a public URL the frontend requests `POST /api/jobs/source-preview` via TanStack Query and shows the returned original title and thumbnail when available, falling back to the derived title and gradient icon while loading or when metadata cannot be fetched. The preview is best-effort and does not create a Job or upload the file.
+
+Submitting Pre-processing creates the Job through `POST /api/jobs`, then navigates to `/processing#<job-id>`. Without a campaign the request sends `durationSeconds`, `language`, `aspectRatio`, `framingMode`, `clipTemplate`, and `subtitlePreset`. With a campaign selected the request sends `campaignId` instead of `durationSeconds`, and still sends `framingMode`, `clipTemplate`, and `subtitlePreset`. A local file is sent as `multipart/form-data` using the `file` field; a public video is sent as `sourceUrl`. The frontend does not send a Job title: the backend derives it from the uploaded file name (without extension) or, for URL Jobs, from the source video's original title reported by the Worker during `prepare`; the clip title is only a fallback when no source title is available. Thumbnails shown during Processing come from the source video (`source-thumbnail.jpg` on the backend) and are replaced by the rendered clip thumbnail once the Job completes.
 
 Campaign selection (PRD v2.2, US-27):
 
@@ -193,7 +195,7 @@ Subtitle preset selection (PRD v2.3, US-28):
 - The selected preset is sent as `subtitlePreset` for both upload and URL Jobs, including campaign Jobs, and applies to every clip in the Job. The helper text explains that the preset applies to all clips, cannot be changed after the Job is created, shifts above the CTA when a campaign CTA is active, and is hidden when a campaign poster is shown. Phase 1 subtitles cover Indonesian/English speech; the backend skips subtitles for unsupported transcript languages while keeping the Job successful.
 - The persisted selection is returned as `subtitlePreset` on Job summaries and detail. Project Detail and My Projects do not add a subtitle picker, editor, re-render action, or backfill for old Jobs.
 
-Pre-processing is a frontend-only step. It does not introduce a backend stage or endpoint, and it must not call the Python Worker. The video source selected on Home is carried over in frontend state until the Job is submitted; it must not be uploaded before submission.
+Pre-processing does not upload the selected video file, create a Job, or call the Python Worker. The video source selected on Home is carried over in frontend state until the Job is submitted; it must not be uploaded before submission. For URL sources, Pre-processing may call NestJS `POST /api/jobs/source-preview` only to fetch best-effort preview metadata (title and thumbnail) before submission.
 
 Use React Hook Form for form state and Zod for validation. Validation feedback should be clear and written in Indonesian.
 
@@ -221,6 +223,8 @@ The backend provides `GET /api/jobs` for the project list. The endpoint is pagin
 ### 3.4 Processing
 
 Processing displays the Job's progress percentage from 0 to 100. It does not display internal pipeline stages, technical engine details, ETA, queue position, or technical status chips.
+
+The Processing card shows the Job's source video information: the thumbnail is taken from `job.thumbnailUrl` (the source video thumbnail or extracted frame reported while processing) inside the fixed thumbnail box, falling back to the gradient placeholder while the URL is empty or fails to load. The title text uses `getJobDisplayTitle(job)`, which prefers `job.title` (upload file name or original source video title) and falls back to the source hostname or `Proyek <id>` until the title is available.
 
 Job statuses:
 
@@ -310,6 +314,7 @@ The API contract relevant to the frontend is:
 
 | Method | Endpoint | Purpose |
 |---|---|---|
+| `POST` | `/api/jobs/source-preview` | Fetch best-effort source title and JPEG thumbnail (`data:image/jpeg;base64,...`) for the Pre-processing preview from a public `sourceUrl` |
 | `POST` | `/api/jobs` | Create a Job from a video file or public URL |
 | `GET` | `/api/jobs` | List Jobs for My Projects with `page`/`limit` pagination |
 | `GET` | `/api/jobs/{id}` | Retrieve Job status, progress, and clip data |

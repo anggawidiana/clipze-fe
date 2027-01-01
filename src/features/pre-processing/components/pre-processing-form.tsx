@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -45,6 +45,7 @@ import { ClipTemplatePreview } from "@/features/pre-processing/components/clip-t
 import { FramingModePreview } from "@/features/pre-processing/components/framing-mode-preview";
 import { SubtitlePresetPreview } from "@/features/pre-processing/components/subtitle-preset-preview";
 import { useCreateJob } from "@/features/pre-processing/hooks/use-create-job";
+import { useSourcePreview } from "@/features/pre-processing/hooks/use-source-preview";
 import {
   createJobSchema,
   type CreateJobFormValues,
@@ -160,6 +161,14 @@ export function PreProcessingForm() {
   const navigate = useNavigate();
   const { videoSource } = useProjectCreation();
   const createJob = useCreateJob();
+  const sourcePreviewQuery = useSourcePreview(
+    videoSource?.type === "link" ? videoSource.url : undefined,
+  );
+  const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
+  const previewTitle = sourcePreviewQuery.data?.title?.trim();
+  const previewThumbnailUrl = sourcePreviewQuery.data?.thumbnailUrl ?? undefined;
+  const showPreviewThumbnail =
+    Boolean(previewThumbnailUrl) && failedPreviewUrl !== previewThumbnailUrl;
   const {
     data: campaigns = [],
     isLoading: isCampaignsLoading,
@@ -310,10 +319,18 @@ export function PreProcessingForm() {
           <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-input/20 p-2.5">
             {videoSource?.previewUrl ? (
               <video
-                src={videoSource.previewUrl}
+                src={`${videoSource.previewUrl}#t=0.1`}
                 className="size-14 shrink-0 rounded-md object-cover ring-1 ring-white/10 sm:size-16"
                 muted
                 playsInline
+                preload="metadata"
+              />
+            ) : showPreviewThumbnail && previewThumbnailUrl ? (
+              <img
+                src={previewThumbnailUrl}
+                alt=""
+                className="size-14 shrink-0 rounded-md object-cover ring-1 ring-white/10 sm:size-16"
+                onError={() => setFailedPreviewUrl(previewThumbnailUrl)}
               />
             ) : (
               <div
@@ -327,7 +344,9 @@ export function PreProcessingForm() {
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{videoSource.title}</p>
+              <p className="truncate text-sm font-medium">
+                {previewTitle || videoSource.title}
+              </p>
               <p className="text-xs text-muted-foreground">
                 {videoSource.sizeFormatted
                   ? `Ukuran: ${videoSource.sizeFormatted}`

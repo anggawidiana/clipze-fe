@@ -5,6 +5,7 @@ export interface ProcessingCardProps {
   progress?: number;
   jobId?: string;
   videoTitle?: string;
+  thumbnailUrl?: string;
   errorMessage?: string;
   onRetry?: () => void;
   onBackToHome?: () => void;
