@@ -43,3 +43,7 @@ The value is the NestJS API base URL including the `/api` prefix. Never put secr
 | Preview production build | `npm run preview` |
 
 There is no test script configured yet.
+
+## License
+
+[MIT](LICENSE) © 2027 A.A.Angga Widiana Putra
