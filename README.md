@@ -1,32 +1,45 @@
-# React + TypeScript + Vite
+# Clipze Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Web app for **Clipze**, a tool that turns one long video into short, ready-to-post clips. Users submit a video file or public URL, choose processing options (duration, aspect ratio, framing, clip template, subtitle preset, or a Campaign Kit campaign), watch processing progress, and preview, copy captions, and download the generated clips.
 
-Currently, two official plugins are available:
+Built with React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui, TanStack Query, and React Router. All Job data comes from the NestJS backend through its REST API; the frontend never calls the Python Worker or reads backend files directly.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Documentation
 
-## React Compiler
+| Document | What it covers |
+| --- | --- |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Routing, layouts, feature structure, state management, API integration, styling |
+| [`AGENTS.md`](AGENTS.md) | Working rules and boundaries for coding agents |
+| [Backend docs](https://github.com/anggawidiana/clipze-be) | NestJS API and Python Worker (owns the public API contract) |
+| [PRD](https://github.com/anggawidiana/clipze-docs/blob/master/docs/prd.md) | Product scope, user stories, acceptance criteria (maintained in `clipze-docs`) |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Requirements
 
-## Expanding the Oxlint configuration
+- Node.js `^20.19.0` or `>=22.12.0` with npm
+- The backend running locally (see [`clipze-be`](https://github.com/anggawidiana/clipze-be)), or another reachable NestJS API URL
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## Setup
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+cp .env.example .env
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`.env` holds one variable:
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:3000/api
+```
+
+The value is the NestJS API base URL including the `/api` prefix. Never put secrets in `VITE_` variables; they are exposed to the browser.
+
+## Scripts
+
+| Task | Command |
+| --- | --- |
+| Dev server | `npm run dev` |
+| Build (typecheck + bundle) | `npm run build` |
+| Lint | `npm run lint` |
+| Preview production build | `npm run preview` |
+
+There is no test script configured yet.

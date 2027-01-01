@@ -310,26 +310,13 @@ Because the application is local and individual for the MVP, there is no login, 
 
 The frontend communicates with the NestJS backend through Axios. Configure the API base URL using `VITE_API_BASE_URL`.
 
-The API contract relevant to the frontend is:
+The API contract is owned by the backend repository: the authoritative endpoint list, request/response schemas, and error codes live in [`clipze-be/ARCHITECTURE.md` → Endpoint API publik](https://github.com/anggawidiana/clipze-be/blob/master/ARCHITECTURE.md#endpoint-api-publik-frontend-ke-nestjs). If the two documents disagree, the backend contract wins and this section should be updated to match.
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `POST` | `/api/jobs/source-preview` | Fetch best-effort source title and JPEG thumbnail (`data:image/jpeg;base64,...`) for the Pre-processing preview from a public `sourceUrl` |
-| `POST` | `/api/jobs` | Create a Job from a video file or public URL |
-| `GET` | `/api/jobs` | List Jobs for My Projects with `page`/`limit` pagination |
-| `GET` | `/api/jobs/{id}` | Retrieve Job status, progress, and clip data |
-| `GET` | `/api/jobs/{id}/clips/{clipId}/stream` | Stream a generated clip; supports `Range` requests |
-| `GET` | `/api/jobs/{id}/clips/{clipId}/download` | Download an individual clip |
-| `GET` | `/api/jobs/{id}/download` | Download all clips as a ZIP (mp4 files plus `captions.txt`) |
-| `GET` | `/api/jobs/{id}/thumbnail` | Retrieve the Job thumbnail |
-| `DELETE` | `/api/jobs/{id}` | Permanently delete a Job with its clips and files |
-| `GET` | `/api/campaigns` | List Campaign Kit campaigns |
-| `POST` | `/api/campaigns` | Create a campaign (multipart form data, optional `logo`/`poster` files) |
-| `GET` | `/api/campaigns/{id}` | Retrieve a campaign for the edit form |
-| `PATCH` | `/api/campaigns/{id}` | Partially update a campaign and/or its assets |
-| `DELETE` | `/api/campaigns/{id}` | Delete a campaign; existing Jobs keep their snapshot |
-| `GET` | `/api/campaigns/{id}/logo` | Campaign logo image (used as preview URL) |
-| `GET` | `/api/campaigns/{id}/poster` | Campaign poster image (used as preview URL) |
+Endpoints the frontend consumes:
+
+- Jobs: `POST /api/jobs/source-preview`, `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/{id}`, `DELETE /api/jobs/{id}`
+- Clip media: `GET /api/jobs/{id}/clips/{clipId}/stream`, `GET /api/jobs/{id}/clips/{clipId}/download`, `GET /api/jobs/{id}/download`, `GET /api/jobs/{id}/thumbnail`
+- Campaigns: `GET /api/campaigns`, `POST /api/campaigns`, `GET /api/campaigns/{id}`, `PATCH /api/campaigns/{id}`, `DELETE /api/campaigns/{id}`, `GET /api/campaigns/{id}/logo`, `GET /api/campaigns/{id}/poster`
 
 Job creation accepts either a multipart file using the `file` field or a public video URL using `sourceUrl`, together with the processing options `durationSeconds` (`15`, `30`, or `60`), `language` (`auto`, `id`, or `en`), `aspectRatio` (`16:9`, `9:16`, or `1:1`), `framingMode` (`pad`, `smart`, or `blur`; frontend always sends the selected value, backend defaults to `pad` when omitted), `clipTemplate` (`none` or `title_card`; frontend always sends a value, backend defaults to `none` when omitted), `subtitlePreset` (`none`, `bold`, `clean`, or `classic`; frontend always sends the selected value with default `bold`, backend defaults to `none` when omitted), and optional `campaignId` (12-hex campaign id; omitted for non-campaign Jobs). When `campaignId` is sent, `durationSeconds` is not sent and the backend stores it as `null`; `subtitlePreset` is still sent and applies per Job. The Worker applies the campaign's strict duration range and other campaign rules.
 

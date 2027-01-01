@@ -6,7 +6,7 @@ This repository contains the Clipze frontend. Read this file before making chang
 
 - Project: Clipze Frontend (`clipze-fe`).
 - Scope: Frontend repository only. The backend API and media processing worker are maintained separately in `clipze-be` and must not be implemented in this repository.
-- Architecture source of truth: follow the approved Clipze PRD (`docs/prd.md`) and `clipze-fe/ARCHITECTURE.md`. If this file conflicts with either, stop and ask for clarification rather than choosing an interpretation.
+- Architecture source of truth: follow the approved [Clipze PRD](https://github.com/anggawidiana/clipze-docs/blob/master/docs/prd.md) and `ARCHITECTURE.md`. If this file conflicts with either, stop and ask for clarification rather than choosing an interpretation.
 - Application framework: React 19 with Vite and TypeScript.
 - Styling and UI: Tailwind CSS v4 and shadcn/ui (Base Maia style, Hugeicons `@hugeicons/react`, Bricolage Grotesque, Lora, and IBM Plex Mono fonts).
 - Routing: React Router (Data Mode).
